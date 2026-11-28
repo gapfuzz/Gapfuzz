@@ -1,0 +1,42 @@
+{
+ "lib": "pugixml",
+ "side": "fixed_ops",
+ "trial": 8,
+ "secs_per_harness": 3600,
+ "harnesses": [
+  "official_llm",
+  "official_xpath_llm",
+  "gapfuzz_ops"
+ ],
+ "total_cpu_hours": 3.0,
+ "coverage": {
+  "lines": {
+   "pct": 65.181,
+   "covered": 5047,
+   "count": 7743
+  },
+  "branches": {
+   "pct": 63.69,
+   "covered": 2889,
+   "count": 4536
+  },
+  "functions": {
+   "pct": 57.302,
+   "covered": 412,
+   "count": 719
+  },
+  "regions": {
+   "pct": 66.802,
+   "covered": 4622,
+   "count": 6919
+  }
+ },
+ "apis": 349,
+ "not_called": 234,
+ "fixes": 10,
+ "by": "ttzero25",
+ "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+ "cpu": "Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz",
+ "tool_commit": "7f94591",
+ "finished": "2026-11-28 14:32"
+}
