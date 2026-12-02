@@ -31,3 +31,5 @@ gapfuzz_ops 생성 상태: COMPLETE · API 10/10 · 검사 퍼징 크래시 0
 
 동일 계산량: C의 하네스 2개를 각각 1800초 시점에서 끊어 합쳤습니다 (2 × 1800초 ≈ B의 1 × 3600초). 퍼징을 다시 돌리지 않고, 실행 중 그 시각에 찍어 둔 코퍼스로 쟀습니다.
 주의: 회차 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]는 실행 중 스냅샷이 없는 예전 기록이 섞여 파일 시각으로 근사했습니다. 실제보다 낮게 나올 수 있습니다.
+
+주의: 다음 실행은 크래시나 timeout으로 정해진 시간을 채우지 못하고 멈췄습니다. 그 하네스의 값은 멈춘 시점까지의 값입니다. `gapfuzz_ops` r01 (timeout, 퍼징과 측정을 합쳐 317초); `gapfuzz_ops` r02 (timeout, 퍼징과 측정을 합쳐 1195초); `gapfuzz_ops` r03 (timeout, 퍼징과 측정을 합쳐 501초); `gapfuzz_ops` r04 (timeout, 퍼징과 측정을 합쳐 5분); `gapfuzz_ops` r05 (timeout, 퍼징과 측정을 합쳐 1339초); `gapfuzz_ops` r06 (timeout, 퍼징과 측정을 합쳐 1244초); `gapfuzz_ops` r07 (timeout, 퍼징과 측정을 합쳐 482초); `gapfuzz_ops` r08 (timeout, 퍼징과 측정을 합쳐 920초); `gapfuzz_ops` r09 (timeout, 퍼징과 측정을 합쳐 854초); `gapfuzz_ops` r10 (timeout, 퍼징과 측정을 합쳐 258초)
