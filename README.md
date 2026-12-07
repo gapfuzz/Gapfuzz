@@ -1,33 +1,53 @@
-# gapfuzz
+# GapFuzz
 
-**퍼징 하네스가 놓친 코드를 찾아 그 원인이 된 하네스 코드의 줄과 인자를 짚고, Claude API로 하네스를 고친 뒤, 정말 열렸는지 검증하는 도구**
+> 퍼징 하네스가 놓친 코드를 찾고, 원인이 된 **하네스의 줄과 인자**를 짚어 수정한 뒤, 실제로 커버리지가 열렸는지 검증합니다.
 
-C/C++ · libFuzzer · llvm-cov · clang AST · Claude API · 정보보호프로젝트2 (2026 가을) 팀 프로젝트
+**C/C++ · libFuzzer · llvm-cov · Clang AST · Claude API**
 
-```
- 진단 (analyze)          →  수정 (llmfix)              →  검증 (verify, triage)        →  장시간 실험 (exp.py)
- 막힌 분기와 그 원인이        gapfuzz의 제안을 Claude가       고친 하네스로 다시 퍼징해          OSS-Fuzz 하네스와 1시간 × 10회,
- 된 하네스의 줄·인자를 찾음    하네스 코드로 옮김              짚은 분기가 열렸는지,             24시간 나란히 돌려 비교
-                                                         크래시가 누구 탓인지 확인
-                              ↑______ 실패하면 이유를 돌려주고 다시 고치게 함 ______|
-```
+정보보호프로젝트2 (2026년 가을) 팀 프로젝트
+
+[팀](#팀) · [프로젝트 구조](#프로젝트-구조) · [핵심 결과](#핵심-결과) · [작동 방식](#작동-방식) · [실험 결과](#실험-결과) · [빠른 시작](#빠른-시작) · [참고 논문](#참고-논문)
 
 ---
 
-## 한눈에
+## 팀
 
-OSS-Fuzz에 등록된 C/C++ 라이브러리 8개에 적용한 중간 결과입니다.
+정보보호프로젝트2 · 정태영, 김지윤, 허원제, 이지현
 
-| | 결과 |
+## 프로젝트 구조
+
+```
+gapfuzz/          핵심 분석·수정·검증 코드
+harnesses/        라이브러리별 기준·수정 하네스
+targets/          라이브러리 소스와 빌드 설정
+scripts/          빌드·퍼징·분석 및 평가 실행기
+tests/            핵심 기능과 실제 크래시 테스트
+docs/             상세 사용법과 설계 문서
+site/             분석 결과 웹 뷰어
+evaluation/       연구 평가와 재현 자료
+  experiments/    장시간 실험의 제안·대조군 설정
+  results/        1시간·24시간 실험의 정규화된 결과
+  artifacts/      검증·통계·LLM 수정 기록
+  labeling/       독립 라벨링 자료
+  presentation/   발표 자료
+```
+
+라이브러리 소스(`third_party/`)와 퍼징 산출물(`out/`)은 저장소에 없습니다. `scripts/exp.py fetch`가 고정 커밋으로 받습니다.
+
+## 핵심 결과
+
+OSS-Fuzz에 등록된 C/C++ 라이브러리 8개에 GapFuzz를 적용했습니다.
+
+| 검증 질문 | 결과 |
 |---|---|
-| **진단이 맞나** | 도구가 짚은 하네스 코드를 고치자 막혀 있던 분기 **79개 중 67개**가 열림. 일부러 안 고친 제안(대조군)은 **0/9** |
-| **반복해도 같은가** | 열린 67개는 5번 실행 **모두에서** 열림. 1~4번만 열린 "운 좋은" 분기는 0개 |
-| **Claude가 고칠 수 있나** | 제안 하나씩 맡기면 **32개 중 31개** 통과. 라이브러리마다 한꺼번에 맡기면 6개 모두 통과, 겨냥 분기 **71개 중 65개** 열림 |
-| **오래 돌리면 되지 않나** | zlib에서 24시간 동안 막힌 분기 15개가 저절로 열렸지만, 도구가 하네스 탓으로 짚은 12개는 하나도 열리지 않음. 2분·1시간·24시간 진단의 고칠 곳 목록이 같음 (zlib, jsoncpp) |
+| **진단이 정확한가?** | 지목한 하네스 코드를 고치자 막혀 있던 분기 **79개 중 67개**가 열렸습니다. 일부러 고치지 않은 대조군은 **0/9**였습니다. |
+| **결과가 반복되는가?** | 열린 67개는 5회 실행에서 **매번** 열렸습니다. 1~4회만 우연히 열린 분기는 없었습니다. |
+| **Claude가 수정할 수 있는가?** | 제안을 하나씩 맡겼을 때 **32개 중 31개**가 검사를 통과했습니다. 라이브러리별 일괄 수정은 6개 모두 통과했고, 겨냥한 분기 **71개 중 65개**가 열렸습니다. |
+| **그냥 오래 돌리면 열리는가?** | zlib를 24시간 실행해 막힌 분기 15개가 자연히 열렸지만, GapFuzz가 하네스 원인으로 판정한 12개는 하나도 열리지 않았습니다. zlib와 jsoncpp에서는 2분·1시간·24시간 분석의 수정 후보가 같았습니다. |
 
-장시간 실험(OSS-Fuzz 하네스 vs Claude 수정, 1시간 × 10회와 24시간)은 팀원이 나눠 진행합니다. TinyXML2도 같은 기준으로 다시 실험합니다. 방법은 [평가·재현 문서](evaluation/README.md)에 있습니다.
+장시간 비교 결과와 재현 절차는 [평가·재현 문서](evaluation/README.md)와 [`evaluation/results/`](evaluation/results/)에 정리되어 있습니다.
 
-라이브러리별 분석 결과는 분석기 사이트(`site/index.html`, 내려받아 브라우저로 열기)에서 볼 수 있습니다.
+라이브러리별 분석 결과는 저장소를 내려받은 뒤 [`site/index.html`](site/index.html)을 브라우저에서 열어 확인할 수 있습니다.
 
 ![zlib 분석 화면: 공개 API 88개 중 74개를 호출 안 함, 하네스에서 고칠 곳 4개, 고친 뒤 9/11 열림](docs/images/analyzer.png)
 
@@ -49,7 +69,18 @@ OSS-Fuzz에 등록된 C/C++ 라이브러리 8개에 적용한 중간 결과입�
 
 그대로 고쳤더니 막혀 있던 분기 5개가 5번 실행 모두에서 열렸습니다. Claude에게 맡겨도 첫 시도에 5개 모두 열렸습니다.
 
-## 무엇을 하나
+## 작동 방식
+
+| 단계 | 도구 | 결과 |
+|---:|---|---|
+| 1. 진단 | `analyze` | 막힌 분기와 그 원인이 된 하네스의 줄·인자를 찾습니다. |
+| 2. 수정 | `llmfix`, `llmops` | 진단 결과를 바탕으로 Claude가 하네스를 수정하거나, 호출하지 않던 공개 API를 추가합니다. |
+| 3. 검증 | `verify`, `triage` | 수정한 하네스를 다시 퍼징해 분기가 열렸는지 확인하고, 크래시 원인을 하네스와 라이브러리 중 하나로 분류합니다. |
+| 4. 비교 | `scripts/exp.py` | OSS-Fuzz 원본 하네스와 수정 하네스를 1시간 × 10회 및 24시간 조건으로 비교합니다. |
+
+컴파일·퍼징·검증에 실패하면 실패 이유를 Claude에게 돌려주고 다시 수정하도록 합니다.
+
+### 주요 기능
 
 | 기능 | 명령 | 하는 일 |
 |---|---|---|
@@ -72,7 +103,7 @@ OSS-Fuzz에 등록된 C/C++ 라이브러리 8개에 적용한 중간 결과입�
 | 할당 실패 처리 | 메모리 할당이 실패해야 열리는 분기 (하네스로 못 엶) | `if (!ptr) return NULL` |
 | 라이브러리 내부 | 입력 내용·내부 상태로 정해짐 (딕셔너리·시드로 열어야 함) | 큰 문자 참조 값 |
 
-## 결과
+## 실험 결과
 
 아래는 모두 OSS-Fuzz 하네스 기준입니다.
 
@@ -157,43 +188,11 @@ python3 -m gapfuzz llmops zlib --top 10                   # 상위 10개의 호�
 - **하네스 전체 기준** (`python3 scripts/tgt.py union <라이브러리>`, `python3 -m gapfuzz llmops <라이브러리> --union`): OSS-Fuzz 하네스가 여러 개인 라이브러리에서 커버리지를 합치고, 어느 하네스도 안 부르는 API만 골라 새 하네스 하나로 추가
 - **호출 안 함 API 추가** (`python3 -m gapfuzz llmops <라이브러리>`): 모든 라이브러리에서 우선순위를 매기고 Claude가 호출을 추가, gapfuzz가 검사
 
-## 팀 실험
+## 재현 실험
 
-라이브러리 6개를 **OSS-Fuzz 하네스 vs Claude가 고친 하네스**로 1시간 × 10회, 24시간 × 1회씩 나눠 돌립니다. 방법은 **[평가·재현 문서](evaluation/README.md)**에 있습니다.
-Claude 하네스는 이미 저장소에 있어서 팀원은 API 키가 필요 없습니다. 라이브러리를 맡고(`claim`), 돌리고(`run`), 작은 결과 파일만 올리는(`submit`) 흐름이라 팀원끼리 git 충돌이 나지 않습니다.
+라이브러리 6개에서 **OSS-Fuzz 원본 하네스와 Claude가 수정한 하네스**를 1시간 × 10회, 24시간 × 1회 조건으로 비교합니다. 전체 절차와 실험 규칙은 [평가·재현 문서](evaluation/README.md)에 있습니다.
 
-## 프로젝트 구조
-
-```
-gapfuzz/          핵심 분석·수정·검증 코드
-harnesses/        라이브러리별 기준·수정 하네스
-targets/          라이브러리 소스와 빌드 설정
-scripts/          빌드·퍼징·분석 및 평가 실행기
-tests/            핵심 기능과 실제 크래시 테스트
-docs/             상세 사용법과 설계 문서
-site/             분석 결과 웹 뷰어
-evaluation/       연구 평가와 재현 자료
-  experiments/    장시간 실험의 제안·대조군 설정
-  results/        1시간·24시간 실험의 정규화된 결과
-  artifacts/      검증·통계·LLM 수정 기록
-  labeling/       독립 라벨링 자료
-  presentation/   발표 자료
-```
-
-라이브러리 소스(`third_party/`)와 퍼징 산출물(`out/`)은 저장소에 없습니다. `scripts/exp.py fetch`가 고정 커밋으로 받습니다.
-
-## 한계
-
-- 호출 순서·상태에 달린 분기(예: 노드를 트리에 붙이지 않은 채 문서를 비워야 열리는 분기)는 아직 원인을 짚지 못합니다.
-- 원인을 잘못 묶는 경우가 있습니다. 새 라이브러리를 붙일 때마다 오판이 드러났고, 규칙을 더해 고쳐 왔습니다 ([사례](docs/DETAILS.md#expat-json-c-libyaml-2026-11-01-추가)).
-- "열면 프로그램이 종료되는 분기"를 제안 단계에서 거르지 못합니다 (json-c `empty_slots < 0`).
-- Claude는 제안 범위를 넘어 코드를 더 바꾸기도 합니다(예: zlib에서 `inflate`를 매 입력 직접 호출). 그래서 장시간 실험의 차이에는 이런 추가 수정의 효과도 섞일 수 있습니다. 바꾼 코드는 모두 `evaluation/artifacts/llm/combined/`에 diff로 남겼습니다.
-- 판정 정확도의 정답은 도구를 만든 저희가 달았습니다. 팀원 독립 라벨링으로 다시 잴 예정입니다.
-- 새 취약점은 아직 찾지 못했습니다.
-
-## 팀
-
-정보보호프로젝트2 · 정태영, 김지윤, 허원제, 이지현
+수정된 하네스가 저장소에 포함되어 있어 재현할 때 Claude API 키는 필요하지 않습니다. `claim`으로 대상을 맡고, `run`으로 실험하고, `submit`으로 작은 결과 파일만 올리는 구조라 여러 사람이 동시에 진행해도 Git 충돌을 최소화할 수 있습니다.
 
 ## 라이선스와 출처
 
@@ -201,3 +200,11 @@ evaluation/       연구 평가와 재현 자료
 - `harnesses/*/official.*`은 각 라이브러리 또는 [OSS-Fuzz](https://github.com/google/oss-fuzz)의 퍼징 하네스를 가져온 것이며, 원래 라이선스를 따릅니다. `official_v2`, `official_llm`은 이를 고친 것입니다.
 - `harnesses/include/fuzzer/FuzzedDataProvider.h`는 LLVM 프로젝트의 파일입니다 (Apache License 2.0 with LLVM Exceptions).
 - 퍼징 딕셔너리(`dicts/`)는 OSS-Fuzz와 각 라이브러리 저장소에서 가져왔습니다.
+
+## 참고 논문
+
+| 관찰 | 논문 | 핵심 내용 |
+|---:|---|---|
+| ① 오래 실행하면 결과가 늘어난다 | George Klees, Andrew Ruef, Benji Cooper, Shiyi Wei, Michael Hicks, **[Evaluating Fuzz Testing](https://dblp.org/rec/conf/ccs/KleesRCW018.html)**, CCS 2018, pp. 2123–2138. | 퍼저 평가는 충분한 시간과 반복 실행을 확보하고, 통계적으로 결과를 비교해야 함을 강조합니다. |
+| ② 커버리지는 정체된다 | Wentao Gao, Van-Thuan Pham, Dongge Liu, Oliver Chang, Toby Murray, Benjamin I. P. Rubinstein, **[Beyond the Coverage Plateau: A Comprehensive Study of Fuzz Blockers (Registered Report)](https://thuanpv.github.io/publications/Fuzzing23_FuzzBlockers.pdf)**, FUZZING 2023. | 커버리지 정체를 만드는 다양한 fuzz blocker를 식별·분류하고, 퍼즈 드라이버 생성과 설정 퍼징 등 개선 방향을 제시합니다. |
+| ③ 새 버그를 찾는 비용이 커진다 | Marcel Böhme, Brandon Falk, **[Fuzzing: On the Exponential Cost of Vulnerability Discovery](https://doi.org/10.1145/3368089.3409729)**, ESEC/FSE 2020, pp. 713–724. | 같은 시간 안에 더 많은 취약점을 찾으려면 필요한 계산 자원이 지수적으로 증가할 수 있음을 실험과 확률 분석으로 설명합니다. |
