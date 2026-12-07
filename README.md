@@ -47,10 +47,6 @@ OSS-Fuzz에 등록된 C/C++ 라이브러리 8개에 GapFuzz를 적용했습니�
 
 장시간 비교 결과와 재현 절차는 [평가·재현 문서](evaluation/README.md)와 [`evaluation/results/`](evaluation/results/)에 정리되어 있습니다.
 
-라이브러리별 분석 결과는 저장소를 내려받은 뒤 [`site/index.html`](site/index.html)을 브라우저에서 열어 확인할 수 있습니다.
-
-![zlib 분석 화면: 공개 API 88개 중 74개를 호출 안 함, 하네스에서 고칠 곳 4개, 고친 뒤 9/11 열림](docs/images/analyzer.png)
-
 ## 왜 필요한가
 
 퍼저는 입력을 바꿀 뿐이고, 무엇을 호출할지는 **하네스**가 정합니다. 하네스가 부르지 않거나 항상 같은 값만 넘기는 코드는 몇 년을 퍼징해도 열리지 않습니다.
@@ -176,35 +172,8 @@ python3 -m gapfuzz llmops zlib --top 10                   # 상위 10개의 호�
 
 새 라이브러리는 `targets/<이름>.json` 설정 파일 하나와 하네스(`harnesses/<이름>/official.*`)만 있으면 같은 명령으로 돌릴 수 있습니다. 전체 명령은 [docs/DETAILS.md](docs/DETAILS.md#사용법)를 보세요.
 
-## 확장 분석 (후보)
-
-기존 판정은 그대로 두고, 아래에서 나온 것은 리포트의 "고칠 곳 후보"에 따로 넣는다. 자세한 내용과 한계는 [docs/DETAILS.md](docs/DETAILS.md)의 "확장 분석" 절.
-
-- **호출 순서·상태** (`STATE`, `STATE_ORDER`): 조건이 읽는 필드를 바꾸는 다른 공개 API를 하네스가 안 부르거나, 부르는 순서가 안 맞음
-- **콜백·설정 함수** (`CALLBACK`): 함수 포인터가 비어서 막힌 분기 → 등록 API를 안 부름. C 구조체 필드도 추적
-- **실행 중 인자 값** (`python3 -m gapfuzz argtrace <라이브러리> <하네스>`): 호출 지점에서 실제 넘어간 값을 기록해 "고정" 판정의 근거로 사용
-- **입력 탓 확인** (`python3 -m gapfuzz inputcheck <라이브러리> <하네스>`): 조건식에서 만든 딕셔너리를 넣고 다시 퍼징해, 열리는 분기를 입력 탓으로 확정
-- **어서션**: 어서션 매크로 안의 분기는 따로 모으고 갭 집계에서 뺌
-- **하네스 전체 기준** (`python3 scripts/tgt.py union <라이브러리>`, `python3 -m gapfuzz llmops <라이브러리> --union`): OSS-Fuzz 하네스가 여러 개인 라이브러리에서 커버리지를 합치고, 어느 하네스도 안 부르는 API만 골라 새 하네스 하나로 추가
-- **호출 안 함 API 추가** (`python3 -m gapfuzz llmops <라이브러리>`): 모든 라이브러리에서 우선순위를 매기고 Claude가 호출을 추가, gapfuzz가 검사
-
-## 재현 실험
-
-라이브러리 6개에서 **OSS-Fuzz 원본 하네스와 Claude가 수정한 하네스**를 1시간 × 10회, 24시간 × 1회 조건으로 비교합니다. 전체 절차와 실험 규칙은 [평가·재현 문서](evaluation/README.md)에 있습니다.
-
-수정된 하네스가 저장소에 포함되어 있어 재현할 때 Claude API 키는 필요하지 않습니다. `claim`으로 대상을 맡고, `run`으로 실험하고, `submit`으로 작은 결과 파일만 올리는 구조라 여러 사람이 동시에 진행해도 Git 충돌을 최소화할 수 있습니다.
-
-## 라이선스와 출처
-
-- 라이선스는 아직 정하지 않았습니다. 공개 전에 정할 예정입니다.
-- `harnesses/*/official.*`은 각 라이브러리 또는 [OSS-Fuzz](https://github.com/google/oss-fuzz)의 퍼징 하네스를 가져온 것이며, 원래 라이선스를 따릅니다. `official_v2`, `official_llm`은 이를 고친 것입니다.
-- `harnesses/include/fuzzer/FuzzedDataProvider.h`는 LLVM 프로젝트의 파일입니다 (Apache License 2.0 with LLVM Exceptions).
-- 퍼징 딕셔너리(`dicts/`)는 OSS-Fuzz와 각 라이브러리 저장소에서 가져왔습니다.
-
 ## 참고 논문
 
-| 관찰 | 논문 | 핵심 내용 |
-|---:|---|---|
-| ① 오래 실행하면 결과가 늘어난다 | George Klees, Andrew Ruef, Benji Cooper, Shiyi Wei, Michael Hicks, **[Evaluating Fuzz Testing](https://dblp.org/rec/conf/ccs/KleesRCW018.html)**, CCS 2018, pp. 2123–2138. | 퍼저 평가는 충분한 시간과 반복 실행을 확보하고, 통계적으로 결과를 비교해야 함을 강조합니다. |
-| ② 커버리지는 정체된다 | Wentao Gao, Van-Thuan Pham, Dongge Liu, Oliver Chang, Toby Murray, Benjamin I. P. Rubinstein, **[Beyond the Coverage Plateau: A Comprehensive Study of Fuzz Blockers (Registered Report)](https://thuanpv.github.io/publications/Fuzzing23_FuzzBlockers.pdf)**, FUZZING 2023. | 커버리지 정체를 만드는 다양한 fuzz blocker를 식별·분류하고, 퍼즈 드라이버 생성과 설정 퍼징 등 개선 방향을 제시합니다. |
-| ③ 새 버그를 찾는 비용이 커진다 | Marcel Böhme, Brandon Falk, **[Fuzzing: On the Exponential Cost of Vulnerability Discovery](https://doi.org/10.1145/3368089.3409729)**, ESEC/FSE 2020, pp. 713–724. | 같은 시간 안에 더 많은 취약점을 찾으려면 필요한 계산 자원이 지수적으로 증가할 수 있음을 실험과 확률 분석으로 설명합니다. |
+1. George Klees, Andrew Ruef, Benji Cooper, Shiyi Wei, Michael Hicks, **[Evaluating Fuzz Testing](https://dblp.org/rec/conf/ccs/KleesRCW018.html)**, CCS 2018, pp. 2123–2138.
+2. Wentao Gao, Van-Thuan Pham, Dongge Liu, Oliver Chang, Toby Murray, Benjamin I. P. Rubinstein, **[Beyond the Coverage Plateau: A Comprehensive Study of Fuzz Blockers (Registered Report)](https://thuanpv.github.io/publications/Fuzzing23_FuzzBlockers.pdf)**, FUZZING 2023.
+3. Marcel Böhme, Brandon Falk, **[Fuzzing: On the Exponential Cost of Vulnerability Discovery](https://doi.org/10.1145/3368089.3409729)**, ESEC/FSE 2020, pp. 713–724.
