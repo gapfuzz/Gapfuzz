@@ -10,23 +10,99 @@
 
 ## 프로젝트 구조
 
-```
-gapfuzz/          핵심 분석·수정·검증 코드
-harnesses/        라이브러리별 기준·수정 하네스
-targets/          라이브러리 소스와 빌드 설정
-scripts/          빌드·퍼징·분석 및 평가 실행기
-tests/            핵심 기능과 실제 크래시 테스트
-docs/             상세 사용법과 설계 문서
-site/             분석 결과 웹 뷰어
-evaluation/       연구 평가와 재현 자료
-  experiments/    장시간 실험의 제안·대조군 설정
-  results/        1시간·24시간 실험의 정규화된 결과
-  artifacts/      검증·통계·LLM 수정 기록
-  labeling/       독립 라벨링 자료
-  presentation/   발표 자료
+주요 디렉터리와 파일은 다음과 같습니다.
+
+```text
+Gapfuzz/
+├── gapfuzz/                  핵심 분석·수정·검증 패키지
+│   ├── __main__.py           CLI 진입점 (python3 -m gapfuzz)
+│   ├── ast_index.py          clang AST에서 함수·호출·조건식 추출
+│   ├── analyze.py            커버리지 기반 API·분기 분석
+│   ├── causes.py             막힌 분기의 원인을 하네스까지 추적
+│   ├── llmfix.py             Claude API로 기존 하네스 수정·검사
+│   ├── llmops.py             미호출 API의 호출 추가·검사
+│   ├── verify.py             하네스 수정 후 분기 개방 검증
+│   ├── triage.py             크래시 원인 귀속
+│   └── report.py             HTML·Markdown 분석 리포트 생성
+├── harnesses/                라이브러리별 기준·수정·API 확장 하네스
+├── targets/                  라이브러리 저장소·고정 커밋·빌드·하네스 설정 (JSON)
+├── dicts/                    XML·JSON·YAML 퍼징 딕셔너리
+├── scripts/                  빌드·퍼징·분석 및 평가 실행기
+│   ├── tgt.py                라이브러리별 빌드·퍼징·커버리지 수집·분석
+│   ├── exp.py                소스 받기·환경 점검·장시간 실험·결과 집계
+│   └── export_site.py        분석·실험 결과를 사이트 데이터로 변환
+├── tests/                    핵심 기능과 크래시 귀속 테스트·시험 자료
+├── docs/                     상세 문서와 이미지
+│   └── DETAILS.md            전체 사용법·설계·세부 결과
+├── site/                     분석 결과 웹 뷰어와 정적 페이지 빌드
+├── evaluation/               연구 평가와 재현 자료
+│   ├── README.md             평가 절차와 재현 방법
+│   ├── experiments/          장시간 실험의 제안·대조군 설정
+│   ├── results/              회차별 결과 JSON과 종합 보고서
+│   ├── artifacts/            검증·통계·LLM 수정 diff와 실행 기록
+│   ├── labeling/             독립 라벨링 안내·항목·기록표
+│   └── presentation/         발표 원본·생성 스크립트·발표 자료
+├── .github/workflows/        GitHub Pages 배포 워크플로
+├── Dockerfile                실험 환경 (Ubuntu 24.04 + clang 18.1.3)
+└── README.md                 프로젝트 소개와 빠른 시작
 ```
 
-라이브러리 소스(`third_party/`)와 퍼징 산출물(`out/`)은 저장소에 없습니다. `scripts/exp.py fetch`가 고정 커밋으로 받습니다.
+라이브러리 소스(`third_party/`)와 실행 중 생성되는 빌드·퍼징·분석 산출물(`out/`)은 Git에 포함하지 않습니다. 라이브러리 소스는 `python3 scripts/exp.py fetch <라이브러리 이름>`으로 `targets/`에 지정된 고정 커밋을 받습니다. 공유할 평가 결과와 검증 기록은 `evaluation/`에 보관합니다.
+
+### 아키텍처
+
+GapFuzz는 **정적 분석으로 얻은 호출 관계**와 **퍼징으로 얻은 실행 커버리지**를 결합해 하네스의 사각지대를 진단합니다. LLM이 만든 하네스 후보는 다시 빌드·퍼징·분석하여 개선 효과와 실행 안정성을 검사합니다.
+
+```mermaid
+flowchart TB
+    INPUT["입력<br/>targets/*.json · 대상과 빌드 설정<br/>third_party/ · 라이브러리 소스와 헤더<br/>harnesses/ · 기준 하네스"]
+
+    subgraph diagnosis["1. 분석 · 진단"]
+        AST["ast_index.py<br/>clang AST · 함수와 호출 관계"]
+        RUN["scripts/tgt.py<br/>빌드 · libFuzzer 실행"]
+        COV["코퍼스 재실행 · llvm-cov<br/>coverage.json"]
+        ANALYZE["analyze.py + causes.py<br/>API 분류 · 막힌 분기의 원인 추적"]
+        RUN --> COV
+        AST --> ANALYZE
+        COV --> ANALYZE
+    end
+
+    subgraph generation["2. 하네스 수정 · 확장"]
+        FIX["llmfix.py<br/>기존 하네스 수정 요청"]
+        OPS["llmops.py<br/>미호출 API 우선순위 · 호출 추가 요청"]
+        LLM["Claude API<br/>하네스 후보 생성"]
+        FIX --> LLM
+        OPS --> LLM
+    end
+
+    subgraph validation["3. 후보 검사 · 피드백"]
+        RECHECK["후보 재빌드 · 퍼징 · 재분석<br/>scripts/tgt.py 재사용"]
+        CHECK["검사 결과 종합<br/>verify.py · 분기 개방 확인<br/>llmops.py · API 실행 확인<br/>triage.py · 크래시 발생 시 원인 귀속"]
+        CANDIDATE["채택 후보 · diff · 실행 기록"]
+        RECHECK --> CHECK
+        CHECK -->|통과한 후보| CANDIDATE
+    end
+
+    subgraph output["4. 보고 · 평가"]
+        REPORT["진단 결과<br/>gap.json · HTML/Markdown 리포트"]
+        EVAL["scripts/exp.py<br/>기준·수정 하네스 장시간 비교<br/>evaluation/results/"]
+        VIEW["scripts/export_site.py → site/<br/>분석·평가 결과 웹 뷰어"]
+        REPORT --> VIEW
+        EVAL --> VIEW
+    end
+
+    INPUT --> AST
+    INPUT --> RUN
+    ANALYZE --> REPORT
+    ANALYZE -->|하네스 수정 제안| FIX
+    ANALYZE -->|호출되지 않은 API| OPS
+    LLM --> RECHECK
+    RECHECK -.->|컴파일 오류 · 재시도 한도 내| LLM
+    CHECK -.->|미충족 항목·크래시 근거 · 재시도 한도 내| LLM
+    CANDIDATE -->|사용자 검토·반영 후 별도 실행| EVAL
+```
+
+`llmfix`는 제안이 겨냥한 분기가 열렸는지 검사하고, `llmops`는 추가한 API가 실행되는지 검사합니다. 기존 하네스에 API를 추가할 때는 기존 API 실행의 회귀도 확인하며, `--union` 모드에서는 별도의 확장 하네스를 만듭니다. 검사 중 크래시가 발생한 후보는 원인 귀속과 관계없이 채택하지 않고 피드백을 보냅니다. 이 과정에서 검증 결과에 따라 재시도하며, 통과한 후보도 모든 목표 분기나 API를 충족한 것은 아닐 수 있습니다.
 
 ## 작동 방식
 
