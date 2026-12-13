@@ -51,58 +51,41 @@ Gapfuzz/
 
 ### 아키텍처
 
-GapFuzz는 **정적 분석으로 얻은 호출 관계**와 **퍼징으로 얻은 실행 커버리지**를 결합해 하네스의 사각지대를 진단합니다. LLM이 만든 하네스 후보는 다시 빌드·퍼징·분석하여 개선 효과와 실행 안정성을 검사합니다.
+GapFuzz는 **정적 분석의 호출 관계**와 **퍼징의 실행 커버리지**를 결합해 하네스의 사각지대를 찾습니다. 진단 결과를 바탕으로 하네스를 개선하고, 다시 실행해 효과를 검증합니다.
+
+**① 분석·진단**
+
+대상 설정(`targets/`)에 따라 라이브러리 소스와 하네스를 분석합니다. 정적 분석은 호출 관계를 추출하고, 퍼징으로 모은 코퍼스를 다시 실행해 커버리지를 측정합니다.
 
 ```mermaid
-flowchart TB
-    INPUT["입력<br/>targets/*.json · 대상과 빌드 설정<br/>third_party/ · 라이브러리 소스와 헤더<br/>harnesses/ · 기준 하네스"]
-
-    subgraph diagnosis["1. 분석 · 진단"]
-        AST["ast_index.py<br/>clang AST · 함수와 호출 관계"]
-        RUN["scripts/tgt.py<br/>빌드 · libFuzzer 실행"]
-        COV["코퍼스 재실행 · llvm-cov<br/>coverage.json"]
-        ANALYZE["analyze.py + causes.py<br/>API 분류 · 막힌 분기의 원인 추적"]
-        RUN --> COV
-        AST --> ANALYZE
-        COV --> ANALYZE
-    end
-
-    subgraph generation["2. 하네스 수정 · 확장"]
-        FIX["llmfix.py<br/>기존 하네스 수정 요청"]
-        OPS["llmops.py<br/>미호출 API 우선순위 · 호출 추가 요청"]
-        LLM["Claude API<br/>하네스 후보 생성"]
-        FIX --> LLM
-        OPS --> LLM
-    end
-
-    subgraph validation["3. 후보 검사 · 피드백"]
-        RECHECK["후보 재빌드 · 퍼징 · 재분석<br/>scripts/tgt.py 재사용"]
-        CHECK["검사 결과 종합<br/>verify.py · 분기 개방 확인<br/>llmops.py · API 실행 확인<br/>triage.py · 크래시 발생 시 원인 귀속"]
-        CANDIDATE["채택 후보 · diff · 실행 기록"]
-        RECHECK --> CHECK
-        CHECK -->|통과한 후보| CANDIDATE
-    end
-
-    subgraph output["4. 보고 · 평가"]
-        REPORT["진단 결과<br/>gap.json · HTML/Markdown 리포트"]
-        EVAL["scripts/exp.py<br/>기준·수정 하네스 장시간 비교<br/>evaluation/results/"]
-        VIEW["scripts/export_site.py → site/<br/>분석·평가 결과 웹 뷰어"]
-        REPORT --> VIEW
-        EVAL --> VIEW
-    end
-
-    INPUT --> AST
-    INPUT --> RUN
-    ANALYZE --> REPORT
-    ANALYZE -->|하네스 수정 제안| FIX
-    ANALYZE -->|호출되지 않은 API| OPS
-    LLM --> RECHECK
-    RECHECK -.->|컴파일 오류 · 재시도 한도 내| LLM
-    CHECK -.->|미충족 항목·크래시 근거 · 재시도 한도 내| LLM
-    CANDIDATE -->|사용자 검토·반영 후 별도 실행| EVAL
+flowchart LR
+    SRC["소스·하네스"] --> AST["정적 분석"]
+    SRC --> COV["퍼징·커버리지"]
+    AST --> DIAG["원인 진단"]
+    COV --> DIAG
 ```
 
-`llmfix`는 제안이 겨냥한 분기가 열렸는지 검사하고, `llmops`는 추가한 API가 실행되는지 검사합니다. 기존 하네스에 API를 추가할 때는 기존 API 실행의 회귀도 확인하며, `--union` 모드에서는 별도의 확장 하네스를 만듭니다. 검사 중 크래시가 발생한 후보는 원인 귀속과 관계없이 채택하지 않고 피드백을 보냅니다. 이 과정에서 검증 결과에 따라 재시도하며, 통과한 후보도 모든 목표 분기나 API를 충족한 것은 아닐 수 있습니다.
+**② 하네스 개선·검증**
+
+Claude API에 기존 하네스 수정 또는 미호출 API 추가를 요청합니다. 생성된 후보를 빌드·퍼징·재분석하고, 오류나 미충족 항목은 재시도 한도 내에서 피드백합니다.
+
+```mermaid
+flowchart LR
+    LLM["후보 생성"] --> CHECK["실행·검증"]
+    CHECK -->|통과| CANDIDATE["채택 후보"]
+    CHECK -.->|재시도| LLM
+```
+
+| 구성 요소 | 담당 모듈 | 역할 |
+|---|---|---|
+| 정적 분석 | `ast_index.py` | clang AST에서 함수·호출·조건식 추출 |
+| 퍼징·커버리지 | `scripts/tgt.py` | 빌드·libFuzzer 실행, 코퍼스 재실행 후 llvm-cov로 커버리지 수집 |
+| 원인 진단 | `analyze.py`, `causes.py` | API 실행 상태 분류, 막힌 분기에서 하네스의 줄·인자까지 원인 추적 |
+| 하네스 개선 | `llmfix.py`, `llmops.py` | Claude API로 기존 하네스 수정 또는 미호출 API 호출 추가 |
+| 실행·검증 | `verify.py`, `llmops.py`, `triage.py` | 분기 개방·API 실행 확인, 크래시 발생 시 원인 귀속 |
+| 결과 출력 | `report.py`, `scripts/export_site.py` | 진단 리포트 생성, 분석·평가 결과를 웹 뷰어(`site/`)로 내보내기 |
+
+검사 중 크래시가 발생한 후보는 채택하지 않습니다. 통과한 후보도 모든 목표를 충족한 것은 아닐 수 있으므로, 사용자가 결과를 검토·반영한 뒤 `scripts/exp.py`로 장시간 비교를 수행합니다. 평가 결과는 `evaluation/results/`에 저장합니다.
 
 ## 작동 방식
 
