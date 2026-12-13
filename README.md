@@ -150,6 +150,7 @@ python3 -m gapfuzz llmfix zlib official --list            # 고칠 곳 목록
 python3 -m gapfuzz llmfix zlib official --fix 1,3,4       # 여러 제안을 한 하네스에
 python3 -m gapfuzz llmops zlib --list                     # 호출 안 함 API 우선순위 (API 키 필요 없음)
 python3 -m gapfuzz llmops zlib --top 10                   # 상위 10개의 호출을 Claude가 추가 → harnesses/zlib/official_ops.cc
+python3 -m gapfuzz llmops zlib --union --top 10           # 실험에 쓴 방식: 어느 OSS-Fuzz 하네스도 안 부르는 API로 새 하네스 → harnesses/zlib/gapfuzz_ops.cc
 # 결과: out/llm/zlib/official_fix1_3_4/report.md, best.diff
 ```
 
@@ -159,15 +160,21 @@ python3 -m gapfuzz llmops zlib --top 10                   # 상위 10개의 호�
 
 10개 라이브러리의 기존 하네스에 GapFuzz를 적용했습니다.
 
+> 실험은 expat까지 11개 라이브러리에서 했지만, expat은 집계에서 뺐습니다. expat의 1시간 × 10회 실험은 회차당 실행 수가 약 26만 회로, 다른 라이브러리(2천만~1억 8천만 회)보다 크게 적었습니다. 같은 하네스의 24시간 실험 1시간 시점 값과도 크게 달라(분기 27.9% vs 42.5%) 정상 실행으로 보기 어려웠습니다. expat 결과는 [`evaluation/results/expat/`](evaluation/results/expat/)에 그대로 남겨 두었습니다.
+
 | 항목 | 최종 결과 |
 |---|---|
 | 분기 커버리지 | 10개 라이브러리 모두 상승했으며, 상승폭의 중앙값은 **+19.7%p**였습니다. 라이브러리별 상승폭은 +3.0~+45.9%p였습니다. |
 | 미호출 API | 호출되지 않는 공개 API의 비율이 **76%에서 58%**로 줄었습니다. 10개 라이브러리 모두 감소했습니다. |
 | 개선 효과 | 기존 하네스 수정으로 **+2.5%p**, 미호출 API를 실행하는 새 하네스 추가로 **+12.2%p** 상승했습니다. |
 | 장시간 비교 | 9개 비교 대상에서 GapFuzz 적용 후 1시간 분기 커버리지가 기존 하네스의 24시간 결과보다 높았습니다. zlib는 1시간 72.3%, 24시간 80.4%를 기록했습니다. |
-| 실행 안정성 | 중단 없이 완료한 라이브러리는 **6/10**이었습니다. jsoncpp·cJSON은 timeout, libucl은 메모리 누수, pugixml은 기존 하네스의 timeout이 발생했습니다. |
+| 실행 안정성 | 중단 없이 완료한 라이브러리는 **6/10**이었습니다. jsoncpp는 GapFuzz 하네스의 timeout(10/10회), cJSON은 GapFuzz 하네스에서 라이브러리 코드의 정의되지 않은 동작(NaN을 int로 변환, 1/10회), libucl은 기존 하네스와 고친 하네스의 메모리 누수(기존 하네스 4/10회), pugixml은 기존 하네스의 timeout(1/10회)으로 중단됐습니다. 중단 원인은 자동 분류(`triage`) 결과이며, 사람이 직접 원인을 분석하지는 않았습니다. |
 
 미리 정한 기준 중 미호출 API 감소와 분기 커버리지 상승은 각각 **10/10**, 중단 없는 실행은 **6/10**을 충족했습니다. 세부 수치와 재현 자료는 [상세 문서](docs/DETAILS.md), [평가 절차](evaluation/README.md), [`evaluation/results/`](evaluation/results/)에서 확인할 수 있습니다.
+
+## 라이선스와 출처
+
+`harnesses/*/official*`는 OSS-Fuzz와 각 라이브러리 저장소에 있는 퍼징 하네스를 가져온 것이며, 각 원본의 라이선스를 따릅니다. `*_llm*`, `*_ops*`, `gapfuzz_ops*` 하네스는 이 하네스들을 바탕으로 GapFuzz와 Claude API로 만든 것입니다. 라이브러리 소스는 저장소에 포함하지 않습니다.
 
 ## 참고 논문
 
