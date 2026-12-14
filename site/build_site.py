@@ -1,29 +1,95 @@
-"""site/index.src.html에 Pretendard·Outfit을 필요한 글자만 잘라 넣어 site/index.html을 만든다.
+"""Build the project home and archived analyzer with Python's standard library.
 
-사용법: python3 site/build_site.py <PretendardVariable.ttf> <Outfit[wght].ttf>
-발표자료(evaluation/presentation/build_deck.py)와 같은 방식이다. 결과 파일 하나로 GitHub Pages에 그대로 올릴 수 있다.
+Usage: python3 site/build_site.py
+Sources: index.src.html, analyzer.src.html, data.json, evaluation/results/.
 """
-import sys
+from __future__ import annotations
+
+import html
+import json
+import re
+import statistics
+import subprocess
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evaluation" / "presentation"))
-from build_deck import embed  # noqa: E402
-
 HERE = Path(__file__).resolve().parent
-SRC, OUT = HERE / "index.src.html", HERE / "index.html"
+ROOT = HERE.parent
+RESULTS = ROOT / 'evaluation' / 'results'
+LIBRARIES = {
+    'cjson': 'cJSON', 'http-parser': 'http-parser', 'json-c': 'json-c',
+    'jsoncpp': 'jsoncpp', 'libucl': 'libucl', 'libyaml': 'libyaml',
+    'pugixml': 'pugixml', 'tinyxml2': 'TinyXML2', 'yyjson': 'yyjson', 'zlib': 'zlib',
+}
+REPO = 'https://github.com/gapfuzz/Gapfuzz'
 
 
-def main(body_font: str, display_font: str) -> None:
-    html = SRC.read_text(encoding="utf-8")
-    data = (HERE / "data.json").read_text(encoding="utf-8").replace("</", "<\\/")
-    chars = set(html) | set(data) | set(chr(c) for c in range(0x20, 0x7F)) | set("…·–—“”‘’→←↑↓×")
-    chars = {c for c in chars if ord(c) >= 0x20}
-    face = embed(body_font, "".join(sorted(chars)), "Pretendard", "45 920")
-    face += "\n" + embed(display_font, "gapfuz0123456789.%/×+−-", "Outfit", "100 900")
-    html = html.replace("/*@@FONTFACE@@*/", face).replace("/*@@DATA@@*/", data)
-    OUT.write_text(html, encoding="utf-8")
-    print(f"{OUT.name}: 글자 {len(chars)}개, 전체 {OUT.stat().st_size / 1024:.0f}KB")
+def trials(lib: str, side: str) -> dict[int, float]:
+    records = [json.loads(p.read_text(encoding='utf-8'))
+               for p in sorted((RESULTS / lib / 'union_1h' / side).glob('r*.json'))]
+    data = {r['trial']: float(r['coverage']['branches']['pct']) for r in records}
+    if len(records) != 10 or set(data) != set(range(1, 11)):
+        raise ValueError(f'{lib}/{side}: expected ten distinct trials')
+    if any(not 0 <= value <= 100 for value in data.values()):
+        raise ValueError(f'{lib}/{side}: invalid coverage')
+    return data
 
 
-if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+def result_data() -> list[dict]:
+    output = []
+    for lib, name in LIBRARIES.items():
+        base, improved, equal = (trials(lib, side) for side in ('base', 'fixed_ops', 'fixed_ops_equal'))
+        row = {'id': lib, 'name': name,
+               'base': statistics.median(base.values()),
+               'improved': statistics.median(improved.values()),
+               'equal': statistics.median(equal.values()),
+               'delta': statistics.median(improved[n] - base[n] for n in base),
+               'equal_delta': statistics.median(equal[n] - base[n] for n in base)}
+        # Ensure the data shown on the site agrees with the published report.
+        report = (RESULTS / lib / 'UNION.md').read_text(encoding='utf-8')
+        labels = {'A 기준': 'base', 'C 수정 + gapfuzz_ops': 'improved', 'C 동일 계산량': 'equal'}
+        for label, key in labels.items():
+            line = next(line for line in report.splitlines() if line.startswith(f'| {label} |'))
+            cells = [cell.strip() for cell in line.strip('|').split('|')]
+            reported = float(re.match(r'[\d.]+', cells[4])[0])
+            if abs(reported - row[key]) > .011:
+                raise ValueError(f'{lib}: {key} disagrees with UNION.md')
+        output.append(row)
+    return sorted(output, key=lambda row: row['delta'], reverse=True)
+
+
+def result_rows(data: list[dict]) -> str:
+    rows = []
+    for r in data:
+        rows.append(f'''        <div class="coverage-row" id="result-{r['id']}" role="row">
+          <a role="rowheader" href="{REPO}/blob/main/evaluation/results/{r['id']}/UNION.md">{html.escape(r['name'])}</a>
+          <div class="bar-pair" role="cell" data-bars aria-label="분기 커버리지: 기준 {r['base']:.1f}%, 적용 후 {r['improved']:.1f}%">
+            <div class="bar-line" aria-hidden="true"><span class="bar-track"><i class="baseline" style="width:{r['base']:.3f}%"></i></span><span class="bar-value">{r['base']:.1f}</span></div>
+            <div class="bar-line" aria-hidden="true"><span class="bar-track"><i class="improved" data-improved-bar style="width:{r['improved']:.3f}%"></i></span><span class="bar-value" data-improved-value>{r['improved']:.1f}</span></div>
+          </div>
+          <span class="delta" role="cell"><span data-delta>+{r['delta']:.1f}</span><small>%p</small></span>
+        </div>''')
+    return '\n'.join(rows)
+
+
+def main() -> None:
+    data = result_data()
+    # Only the revision of the source records matters, not later website edits.
+    revision = subprocess.check_output(
+        ['git', 'log', '-1', '--format=%H', '--', 'README.md', 'evaluation/results'],
+        cwd=ROOT, text=True).strip()
+    page = (HERE / 'index.src.html').read_text(encoding='utf-8')
+    page = page.replace('<!--@@RESULT_ROWS@@-->', result_rows(data))
+    page = page.replace('/*@@RESULTS@@*/', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
+    page = page.replace('@@SOURCE_REV@@', revision).replace('@@SOURCE_SHORT@@', revision[:7])
+    archive = (HERE / 'analyzer.src.html').read_text(encoding='utf-8')
+    archive = archive.replace('/*@@DATA@@*/', (HERE / 'data.json').read_text(encoding='utf-8').replace('</', '<\\/'))
+    for name, content in [('index.html', page), ('analyzer.html', archive)]:
+        if '@@' in content:
+            raise ValueError(f'{name}: unexpanded build placeholder')
+        (HERE / name).write_text(content, encoding='utf-8')
+        print(f'{name}: {len(content.encode()):,} bytes')
+    print(f'{len(data)} libraries, median paired improvement {statistics.median(r["delta"] for r in data):.1f}%p')
+
+
+if __name__ == '__main__':
+    main()
