@@ -123,6 +123,7 @@ def main() -> None:
         ['git', 'log', '-1', '--format=%H', '--', 'README.md', 'evaluation/results'],
         cwd=ROOT, text=True).strip()
     page = (HERE / 'index.src.html').read_text(encoding='utf-8')
+    page = page.replace('<!--@@REACH_ART@@-->', (HERE / 'assets/reach-simulation.svg').read_text(encoding='utf-8'))
     page = page.replace('<!--@@HERO_ART@@-->', (HERE / 'assets/coverage-flow.svg').read_text(encoding='utf-8'))
     page = page.replace('<!--@@RESULT_ROWS@@-->', result_rows(data))
     page = page.replace('<!--@@DATASET_ROWS@@-->', dataset_rows())

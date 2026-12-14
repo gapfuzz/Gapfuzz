@@ -109,28 +109,6 @@ copy.addEventListener('click', async () => {
   window.setTimeout(() => { copy.textContent = '명령 복사'; }, 2500);
 });
 
-// A subtle pointer response on the hero; never track touch or reduced-motion input.
-const hero = document.querySelector('.hero');
-const art = document.querySelector('.hero-art');
-const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-function resetHero() {
-  for (const key of ['--tilt-x', '--tilt-y', '--move-x', '--move-y']) art.style.removeProperty(key);
-}
-hero.addEventListener('pointermove', event => {
-  if (!finePointer.matches || reducedMotion.matches) return;
-  const rect = hero.getBoundingClientRect();
-  const x = (event.clientX - rect.left) / rect.width - .5;
-  const y = (event.clientY - rect.top) / rect.height - .5;
-  art.style.setProperty('--tilt-x', (-y * 6).toFixed(2) + 'deg');
-  art.style.setProperty('--tilt-y', (x * 8).toFixed(2) + 'deg');
-  art.style.setProperty('--move-x', (x * 10).toFixed(2) + 'px');
-  art.style.setProperty('--move-y', (y * 8).toFixed(2) + 'px');
-});
-hero.addEventListener('pointerleave', resetHero);
-finePointer.addEventListener('change', resetHero);
-reducedMotion.addEventListener('change', resetHero);
-
 // The illustration describes reachability, not a measured result.
 const reachDemo = document.querySelector('.reach-demo');
 const reachButtons = [...document.querySelectorAll('[data-reach]')];
@@ -141,7 +119,7 @@ for (const button of reachButtons) {
     reachDemo.dataset.state = open ? 'open' : 'blocked';
     for (const control of reachButtons) control.setAttribute('aria-pressed', String(control === button));
     document.getElementById('reach-status').textContent = open
-      ? '빠진 호출과 고정된 인자를 바꾸면, 입력이 새로운 경로로 이어집니다.'
-      : '입력은 바뀌어도, 하네스가 만들지 않은 경로는 실행되지 않습니다.';
+      ? '하네스의 차단이 해제되면, 입력이 경로를 따라 사각지대까지 도달합니다.'
+      : '입력이 X에서 차단됩니다. 그 뒤의 사각지대에는 도달하지 못합니다.';
   });
 }
