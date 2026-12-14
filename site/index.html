@@ -8,7 +8,7 @@
   <title>GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23080808'/%3E%3Cpath d='M28 13H15v14h13v-7h-8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css?v=2d90c498b854">
-  <script src="app.js?v=8ed7bccfd75f" defer></script>
+  <script src="app.js?v=fa08153b8f8c" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 이동</a>
@@ -16,8 +16,8 @@
   <a class="brand" href="#home" aria-label="GapFuzz 홈">GAPFUZZ<span class="brand-mark" aria-hidden="true">↗</span></a>
   <nav id="section-nav" class="section-nav" aria-label="Sections">
     <a href="#why"><span class="nav-number">00.</span><span>Overview</span></a>
-    <a href="#results"><span class="nav-number">01.</span><span>Results</span></a>
-    <a href="#architecture"><span class="nav-number">02.</span><span>How It Works</span></a>
+    <a href="#architecture"><span class="nav-number">01.</span><span>How It Works</span></a>
+    <a href="#results"><span class="nav-number">02.</span><span>Results</span></a>
     <a href="#project"><span class="nav-number">03.</span><span>Resources</span></a>
   </nav>
 </div></header>
@@ -196,7 +196,7 @@ python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><d
 
 
   <section class="shell section" id="results" data-page="results" hidden aria-labelledby="results-title">
-    <div class="section-heading"><div><p class="eyebrow">01 / RESULTS</p><h2 id="results-title" tabindex="-1">같은 라이브러리,<br><em class="highlight">더 넓어진 실행 범위.</em></h2></div><p class="section-intro">OSS-Fuzz 하네스 전체를 기준으로 비교했습니다.<br>각 하네스를 1시간씩, 같은 시드로 10회 실행하고<br>하네스 묶음별 커버리지를 합쳤습니다.</p></div>
+    <div class="section-heading"><div><p class="eyebrow">02 / RESULTS</p><h2 id="results-title" tabindex="-1">같은 라이브러리,<br><em class="highlight">더 넓어진 실행 범위.</em></h2></div><p class="section-intro">OSS-Fuzz 하네스 전체를 기준으로 비교했습니다.<br>각 하네스를 1시간씩, 같은 시드로 10회 실행하고<br>하네스 묶음별 커버리지를 합쳤습니다.</p></div>
   <div class="facts" aria-label="최종 결과 요약">
     <div><span class="fact-label">분기 커버리지 상승폭 중앙값</span><strong>+19.7<span>%p</span></strong><small>라이브러리별 +3.0~+45.9%p</small></div>
     <div><span class="fact-label">미호출 공개 API 비율</span><strong>76<span>%</span><i>→</i>58<span>%</span></strong><small>10개 라이브러리 모두 감소</small></div>
@@ -342,7 +342,7 @@ python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><d
   </section>
 
   <section class="architecture-band" id="architecture" data-page="architecture" hidden aria-labelledby="architecture-title"><div class="shell section">
-    <div class="section-heading"><div><p class="eyebrow">02 / HOW IT WORKS</p><h2 id="architecture-title" tabindex="-1">진단에서 수정까지.<br>판정은 <em class="highlight">실행 결과</em>로.</h2></div><p class="section-intro">호출 관계와 커버리지를 함께 읽고,<br>하네스 수정과 API 확장을 각각 처리합니다.<br>검증에 실패하면 근거를 다음 수정에 돌려줍니다.</p></div>
+    <div class="section-heading"><div><p class="eyebrow">01 / HOW IT WORKS</p><h2 id="architecture-title" tabindex="-1">진단에서 수정까지.<br>판정은 <em class="highlight">실행 결과</em>로.</h2></div><p class="section-intro">호출 관계와 커버리지를 함께 읽고,<br>하네스 수정과 API 확장을 각각 처리합니다.<br>검증에 실패하면 근거를 다음 수정에 돌려줍니다.</p></div>
     <figure class="system-diagram" aria-labelledby="system-map-title">
       <figcaption class="diagram-heading"><div><span class="eyebrow">SYSTEM / 01</span><h3 id="system-map-title">전체 아키텍처</h3></div><span>입력 → 분석 → 개선 → 검증</span></figcaption>
       <div class="flow-input"><span>INPUT</span><strong>라이브러리 소스 · 기존 하네스 · 대상 설정</strong></div>

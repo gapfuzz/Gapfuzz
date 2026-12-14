@@ -1,7 +1,7 @@
 'use strict';
 
 const pages = [...document.querySelectorAll('[data-page]')];
-const labels = {home: 'Home', why: '00. Overview', results: '01. Results', architecture: '02. How It Works', project: '03. Resources'};
+const labels = {home: 'Home', why: '00. Overview', results: '02. Results', architecture: '01. How It Works', project: '03. Resources'};
 const navigation = document.getElementById('section-nav');
 
 function route(focus = false) {

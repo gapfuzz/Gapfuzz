@@ -3,7 +3,7 @@
 공개 주소: https://gapfuzz.github.io/
 배포 저장소: https://github.com/gapfuzz/gapfuzz.github.io
 
-메인 홈은 핵심 소개와 빠른 시작으로 구성합니다. 상단의 Overview · Results · How It Works · Resources 탭에서 배경, 실험 결과, 작동 방식, 프로젝트 자료를 각각 열 수 있습니다. URL 해시와 브라우저 뒤로 가기를 지원합니다. 진단 예시 페이지는 제공하지 않습니다.
+메인 홈은 핵심 소개와 빠른 시작으로 구성합니다. 상단의 Overview · How It Works · Results · Resources 탭에서 배경, 작동 방식, 실험 결과, 프로젝트 자료를 각각 열 수 있습니다. URL 해시와 브라우저 뒤로 가기를 지원합니다. 진단 예시 페이지는 제공하지 않습니다.
 
 ## 수정과 빌드
 
