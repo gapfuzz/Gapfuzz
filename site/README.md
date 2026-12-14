@@ -24,7 +24,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site
 
 ## 배포
 
-이 저장소의 `.github/workflows/pages.yml`은 빌드 후 배포용 파일을 `gapfuzz-site` 아티팩트로 제공합니다. 공개 사이트는 별도 저장소 `gapfuzz/gapfuzz.github.io`의 `main` 루트에서 GitHub Pages로 배포됩니다.
+이 저장소의 `.github/workflows/pages.yml`은 활성화된 경우 빌드 후 배포용 파일을 `gapfuzz-site` 아티팩트로 제공합니다. 워크플로가 수동 비활성화된 상태에서는 위 로컬 빌드 절차를 사용합니다. 공개 사이트는 별도 저장소 `gapfuzz/gapfuzz.github.io`의 `main` 루트에서 GitHub Pages로 배포됩니다.
 
 로컬 빌드 후 아래 다섯 파일을 배포 저장소에 복사하고, `.nojekyll`을 둔 상태로 커밋·푸시합니다.
 
