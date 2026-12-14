@@ -6,6 +6,7 @@ Sources: index.src.html, evaluation/results/.
 from __future__ import annotations
 
 import html
+import hashlib
 import json
 import re
 import statistics
@@ -128,6 +129,8 @@ def main() -> None:
     page = page.replace('<!--@@ZLIB_CURVE_ROWS@@-->', zlib_curve_rows())
     page = page.replace('/*@@RESULTS@@*/', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
     page = page.replace('@@SOURCE_REV@@', revision).replace('@@SOURCE_SHORT@@', revision[:7])
+    for name, token in [('styles.css', '@@CSS_REV@@'), ('app.js', '@@JS_REV@@')]:
+        page = page.replace(token, hashlib.sha256((HERE / name).read_bytes()).hexdigest()[:12])
     if '@@' in page:
         raise ValueError('index.html: unexpanded build placeholder')
     (HERE / 'index.html').write_text(page, encoding='utf-8')
