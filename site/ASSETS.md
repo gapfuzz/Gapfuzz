@@ -1,23 +1,19 @@
-# 사이트 이미지·도식 제작 기록
+# 사이트 그래픽 제작 기록
 
-## 사각지대 이미지
+## 메인 그래픽
 
-- 최종 파일: `site/assets/harness-blind-spots.png` (1254 × 1254 PNG)
-- 도구: 내장 `image_gen` 편집 모드. CLI/API fallback을 사용하지 않음.
-- 입력: 팀 최종 발표 자료 `gapfuzz 최종 발표 (3).pdf` 4쪽 내장 이미지.
-- 편집: 슬라이드 제목·본문을 제외하고 개념 도식만 재구성. 분홍색을 흑백으로 바꾸고 네 개의 막힌 경로와 한국어 라벨 유지.
-- 기존 슬라이드 캡처는 사이트에 배포하지 않음.
+`site/assets/coverage-flow.svg`는 직접 작성한 벡터 도식입니다. 입력 → 하네스 → 더 넓은 코드 영역이라는 프로젝트 개념을 표현합니다. 빌드할 때 HTML에 인라인으로 넣고, 마우스를 올리면 새 경로와 코드 칸을 강조합니다.
 
-최종 프롬프트:
+## 사각지대 설명
 
-```text
-Use case: style-transfer. Asset type: monochrome diagram for the GapFuzz project website, square composition. Redesign the supplied project slide's left-hand harness blind-spot diagram ONLY as a polished website illustration. Remove the entire slide title and all right-hand explanatory prose. Preserve the concept and hierarchy: a grid of code blocks within a library at top, a horizontal harness barrier below, fuzz input at bottom. Four dashed upward attempted paths are blocked by X marks at the harness; their targets inside the grid are bright white unreachable blocks. Change the pink palette to pure grayscale: exact flat near-black #080808 background, white #f3f3f0 highlighted blocks and X marks, dim gray other blocks, thin precise gray lines, no gradients or shadows. Modern minimalist developer website with pixel/grid visual language, sharp square corners, restrained geometric precision. Large readable simple Korean labels only: '라이브러리' above grid, '하네스' beside barrier, '퍼징 입력' in bottom outlined box. Keep labels inside safe margins. Four arrows must appear dashed above the blocking X to indicate hypothetical inaccessible paths. Spacious, balanced margins. Output standalone diagram, no presentation frame, no headings, no footer, no logos, no watermark. Use clean legible sans-serif labels and consistent line weight.
-```
+`site/index.src.html`의 `.reach-demo`, `site/styles.css`, `site/app.js`로 구성합니다. 기존 하네스와 GapFuzz 적용을 전환하면 경로와 코드 칸의 상태가 바뀝니다. 실제 실험 결과나 비율을 나타내는 그래프가 아닌 개념 설명입니다.
 
-## 아키텍처 도식
+## 아키텍처
 
-`site/index.src.html`과 `site/styles.css`의 HTML/CSS로 직접 구성. 최종 발표 7·9쪽과 최신 README를 기준으로 전체 구조와 수정·검증 루프를 나눔. 모바일 세로 배치, 선택 가능한 실제 텍스트, 확대 시 선명도 유지.
+HTML/CSS로 전체 구조와 수정·검증 루프를 구성합니다. 글자를 이미지에 넣지 않아 확대 시 선명하며, 작은 화면에 맞춰 배치를 조정합니다.
 
-## 메인 장식과 글꼴
+## 참고 자료와 출처
 
-`site/assets/coverage-cubes.svg`는 직접 작성한 벡터 장식. `EX8 Software.jpeg`를 흑백·격자·타이포그래피 디자인 참고로 사용. Silkscreen은 Google Fonts에서 가져왔으며 `assets/fonts/OFL.txt`에 라이선스 포함.
+팀 최종 발표 자료의 배경(4쪽), 전체 구조(7쪽), 검증 루프(9쪽)를 개념 참고로 사용합니다. 슬라이드 캡처·편집 이미지는 배포하지 않습니다. `EX8 Software.jpeg`는 흑백·격자·타이포그래피 디자인 참고입니다.
+
+Silkscreen은 Google Fonts에서 가져왔으며 `assets/fonts/OFL.txt`에 라이선스를 포함합니다. 본문은 시스템 한글 글꼴을 사용합니다. 본문 16px, 설명 14px 이상을 기준으로 하고 민트색을 핵심 문장과 상태 강조에 사용합니다.

@@ -1,23 +1,8 @@
 'use strict';
 
 const pages = [...document.querySelectorAll('[data-page]')];
-const labels = {home: '홈', why: '00 왜 GapFuzz인가?', results: '01 실험 결과', architecture: '02 작동 방식', project: '04 프로젝트 자료'};
-const menu = document.getElementById('global-menu');
-const menuToggle = document.getElementById('menu-toggle');
-function setMenu(open) {
-  menu.hidden = !open;
-  menuToggle.setAttribute('aria-expanded', String(open));
-}
-menuToggle.addEventListener('click', () => setMenu(menu.hidden));
-document.addEventListener('click', event => {
-  if (!menu.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false);
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !menu.hidden) {
-    setMenu(false);
-    menuToggle.focus();
-  }
-});
+const labels = {home: 'Home', why: '00. Overview', results: '01. Results', architecture: '02. How It Works', project: '03. Resources'};
+const navigation = document.getElementById('section-nav');
 
 function route(focus = false) {
   const hash = location.hash.slice(1);
@@ -27,12 +12,11 @@ function route(focus = false) {
   for (const page of pages) page.hidden = page.dataset.page !== pageName;
   document.getElementById('page-bar').hidden = pageName === 'home';
   document.getElementById('page-label').textContent = labels[pageName];
-  for (const link of menu.querySelectorAll('a')) {
+  for (const link of navigation.querySelectorAll('a')) {
     const active = link.hash === (hash === 'start' ? '#start' : '#' + pageName);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  setMenu(false);
   document.title = pageName === 'home' ? 'GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다' : labels[pageName] + ' · GapFuzz';
   const target = hash === 'start' ? document.getElementById('start-title')
     : hash === 'scope' || hash.startsWith('result-') ? document.getElementById(hash)
@@ -146,3 +130,18 @@ hero.addEventListener('pointermove', event => {
 hero.addEventListener('pointerleave', resetHero);
 finePointer.addEventListener('change', resetHero);
 reducedMotion.addEventListener('change', resetHero);
+
+// The illustration describes reachability, not a measured result.
+const reachDemo = document.querySelector('.reach-demo');
+const reachButtons = [...document.querySelectorAll('[data-reach]')];
+for (const button of reachButtons) {
+  button.disabled = false;
+  button.addEventListener('click', () => {
+    const open = button.dataset.reach === 'open';
+    reachDemo.dataset.state = open ? 'open' : 'blocked';
+    for (const control of reachButtons) control.setAttribute('aria-pressed', String(control === button));
+    document.getElementById('reach-status').textContent = open
+      ? '빠진 호출과 고정된 인자를 바꾸면, 입력이 새로운 경로로 이어집니다.'
+      : '입력은 바뀌어도, 하네스가 만들지 않은 경로는 실행되지 않습니다.';
+  });
+}
