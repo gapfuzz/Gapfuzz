@@ -30,11 +30,11 @@ Gapfuzz/
 ├── scripts/                  빌드·퍼징·분석 및 평가 실행기
 │   ├── tgt.py                라이브러리별 빌드·퍼징·커버리지 수집·분석
 │   ├── exp.py                소스 받기·환경 점검·장시간 실험·결과 집계
-│   └── export_site.py        분석·실험 결과를 사이트 데이터로 변환
+│   └── export_site.py        분석·실험 결과를 JSON으로 내보내기
 ├── tests/                    핵심 기능과 크래시 귀속 테스트·시험 자료
 ├── docs/                     상세 문서와 이미지
 │   └── DETAILS.md            전체 사용법·설계·세부 결과
-├── site/                     분석 결과 웹 뷰어와 정적 페이지 빌드
+├── site/                     프로젝트 소개·최종 결과 사이트와 정적 페이지 빌드
 ├── evaluation/               연구 평가와 재현 자료
 │   ├── README.md             평가 절차와 재현 방법
 │   ├── experiments/          장시간 실험의 제안·대조군 설정
@@ -83,7 +83,7 @@ flowchart LR
 | 원인 진단 | `analyze.py`, `causes.py` | API 실행 상태 분류, 막힌 분기에서 하네스의 줄·인자까지 원인 추적 |
 | 하네스 개선 | `llmfix.py`, `llmops.py` | Claude API로 기존 하네스 수정 또는 미호출 API 호출 추가 |
 | 실행·검증 | `verify.py`, `llmops.py`, `triage.py` | 분기 개방·API 실행 확인, 크래시 발생 시 원인 귀속 |
-| 결과 출력 | `report.py`, `scripts/export_site.py` | 진단 리포트 생성, 분석·평가 결과를 웹 뷰어(`site/`)로 내보내기 |
+| 결과 출력 | `report.py`, `site/build_site.py` | 진단 리포트 생성, 저장소 실험 기록으로 프로젝트 사이트 빌드 |
 
 검사 중 크래시가 발생한 후보는 채택하지 않습니다. 통과한 후보도 모든 목표를 충족한 것은 아닐 수 있으므로, 사용자가 결과를 검토·반영한 뒤 `scripts/exp.py`로 장시간 비교를 수행합니다. 평가 결과는 `evaluation/results/`에 저장합니다.
 

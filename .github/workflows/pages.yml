@@ -30,7 +30,7 @@ jobs:
       - name: Collect public files
         run: |
           mkdir -p _site
-          cp site/index.html site/analyzer.html site/styles.css site/app.js _site/
+          cp site/index.html site/styles.css site/app.js _site/
           touch _site/.nojekyll
       - uses: actions/upload-artifact@v4
         with:

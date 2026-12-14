@@ -3,10 +3,7 @@
 // Preserve links from the previous single-page site.
 function legacyRoute() {
   const hash = location.hash.slice(1);
-  const examples = ['tinyxml2', 'pugixml', 'cjson', 'jsoncpp', 'zlib', 'expat', 'json-c', 'libyaml'];
-  if (hash === 'analyzer' || examples.includes(hash)) {
-    location.replace('analyzer.html' + (hash === 'analyzer' ? '' : '#' + hash));
-  } else if (hash === 'home' || hash === 'about') {
+  if (hash === 'home' || hash === 'about') {
     location.replace(hash === 'home' ? '#main' : '#architecture');
   }
 }

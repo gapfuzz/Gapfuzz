@@ -1,7 +1,7 @@
-"""Build the project home and archived analyzer with Python's standard library.
+"""Build the project home with Python's standard library.
 
 Usage: python3 site/build_site.py
-Sources: index.src.html, analyzer.src.html, data.json, evaluation/results/.
+Sources: index.src.html, evaluation/results/.
 """
 from __future__ import annotations
 
@@ -81,13 +81,10 @@ def main() -> None:
     page = page.replace('<!--@@RESULT_ROWS@@-->', result_rows(data))
     page = page.replace('/*@@RESULTS@@*/', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
     page = page.replace('@@SOURCE_REV@@', revision).replace('@@SOURCE_SHORT@@', revision[:7])
-    archive = (HERE / 'analyzer.src.html').read_text(encoding='utf-8')
-    archive = archive.replace('/*@@DATA@@*/', (HERE / 'data.json').read_text(encoding='utf-8').replace('</', '<\\/'))
-    for name, content in [('index.html', page), ('analyzer.html', archive)]:
-        if '@@' in content:
-            raise ValueError(f'{name}: unexpanded build placeholder')
-        (HERE / name).write_text(content, encoding='utf-8')
-        print(f'{name}: {len(content.encode()):,} bytes')
+    if '@@' in page:
+        raise ValueError('index.html: unexpanded build placeholder')
+    (HERE / 'index.html').write_text(page, encoding='utf-8')
+    print(f'index.html: {len(page.encode()):,} bytes')
     print(f'{len(data)} libraries, median paired improvement {statistics.median(r["delta"] for r in data):.1f}%p')
 
 
