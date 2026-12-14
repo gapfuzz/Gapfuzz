@@ -131,7 +131,8 @@ def main() -> None:
     page = page.replace('<!--@@ZLIB_CURVE_ROWS@@-->', zlib_curve_rows())
     page = page.replace('/*@@RESULTS@@*/', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
     page = page.replace('@@SOURCE_REV@@', revision).replace('@@SOURCE_SHORT@@', revision[:7])
-    for name, token in [('styles.css', '@@CSS_REV@@'), ('app.js', '@@JS_REV@@')]:
+    for name, token in [('styles.css', '@@CSS_REV@@'), ('app.js', '@@JS_REV@@'),
+                        ('assets/social-card.png', '@@SOCIAL_REV@@')]:
         page = page.replace(token, hashlib.sha256((HERE / name).read_bytes()).hexdigest()[:12])
     if '@@' in page:
         raise ValueError('index.html: unexpanded build placeholder')

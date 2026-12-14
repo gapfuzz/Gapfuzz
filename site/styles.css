@@ -325,3 +325,43 @@ html{scroll-padding-top:132px}
 @keyframes blocker-hit{0%,54%,83%,100%{transform:scale(1);filter:none}61%{transform:scale(1.23);filter:drop-shadow(0 0 5px #efaa9c88)}70%{transform:scale(1.08);filter:drop-shadow(0 0 2px #efaa9c44)}}
 @keyframes reach-arrival{0%,58%,91%,100%{opacity:0}66%,73%{opacity:1}82%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.hero-scan-beam{display:none}.hero-cell,.hero-gate,.reach-packet,.blocker-mark,.reach-arrival{animation:none!important}.hero-cell-new{fill:#a6f1d0;opacity:.7}.reach-packet{display:none!important}.reach-demo[data-state=open] .reach-arrival{opacity:.65}.reach-code-cell{transition:none!important}}
+
+/* Results first, with the full protocol available on demand. */
+.comparison-key{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:0 26px 22px;font-size:14px;color:var(--muted)}
+.comparison-key b{color:var(--accent);margin-right:5px}
+.comparison-key a{margin-left:auto;color:var(--ink)}
+details.method-section{margin:24px 0 38px;border-block:1px solid var(--line)}
+.method-section>summary{padding:22px 0;cursor:pointer;font-size:18px;font-weight:600}
+.method-section>summary span{display:block;margin:6px 0 0 22px;font-size:14px;font-weight:400;color:var(--muted)}
+.method-section>summary::marker{color:var(--accent)}
+.method-content{padding:8px 0 28px}
+
+/* Each copy action belongs to the shell where those commands run. */
+.quickstart-steps{display:grid;gap:30px;min-width:0}
+.quickstart-step{min-width:0}
+.quickstart-step h3{font-size:19px;line-height:1.6;letter-spacing:-.025em}
+.quickstart-step h3>span{font-size:14px;color:var(--accent);margin-right:12px;font-variant-numeric:tabular-nums}
+.quickstart-step>p{font-size:15px;line-height:1.85;color:var(--muted);margin:8px 0 16px}
+.quickstart-step .terminal-head{flex-wrap:wrap;gap:10px;letter-spacing:0}
+.quickstart-step .copy-button{font-size:13px;white-space:nowrap;min-height:36px}
+
+/* Pause only the repeating illustrations, leaving page transitions intact. */
+.hero-visual{position:relative;min-width:0}
+.motion-toggle{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border:0;background:transparent;color:#a4b9ab;font:13px/1.5 var(--body);cursor:pointer;white-space:nowrap}
+.motion-toggle:hover,.motion-toggle[aria-pressed=true]{color:var(--accent)}
+.motion-toggle:disabled{color:var(--muted);cursor:default}
+.motion-icon{width:14px;text-align:center;font-size:12px;font-weight:700}
+.hero-visual>.motion-toggle{position:absolute;right:22px;bottom:-20px}
+.reach-motion{display:flex;justify-content:flex-end;margin-top:8px}
+html[data-motion-paused=true] .hero-art *,html[data-motion-paused=true] .reach-scene *{animation-play-state:paused!important}
+html[data-motion-paused=true] .reach-scene *{transition:none!important}
+html[data-motion-paused=true] .reach-demo[data-state=open] .reach-arrival{animation:none;opacity:.65}
+@media(max-width:760px){
+  .comparison-key{padding:0 16px 20px;gap:8px 16px}
+  .comparison-key a{flex-basis:100%;margin:4px 0 0}
+  .method-section>summary{font-size:17px}
+  .quickstart-step h3{font-size:18px}
+  .hero-visual{position:static}
+  .hero-visual>.motion-toggle{right:22px;bottom:6px;z-index:2}
+  .hero-visual>.hero-art{bottom:40px}
+}

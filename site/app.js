@@ -7,7 +7,8 @@ const navigation = document.getElementById('section-nav');
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = pages.find(page => !page.hidden)?.dataset.page || 'home';
-  const pageName = hash === 'start' ? 'home' : hash === 'scope' || hash.startsWith('result-') ? 'results'
+  const resultAnchor = hash === 'scope' || hash === 'method' || hash.startsWith('result-');
+  const pageName = hash === 'start' ? 'home' : resultAnchor ? 'results'
     : hash === 'about' ? 'architecture' : hash === 'main' ? current : labels[hash] ? hash : 'home';
   for (const page of pages) page.hidden = page.dataset.page !== pageName;
   document.getElementById('page-bar').hidden = pageName === 'home';
@@ -19,15 +20,16 @@ function route(focus = false) {
   }
   document.title = pageName === 'home' ? 'GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다' : labels[pageName] + ' · GapFuzz';
   const target = hash === 'start' ? document.getElementById('start-title')
-    : hash === 'scope' || hash.startsWith('result-') ? document.getElementById(hash)
+    : resultAnchor ? document.getElementById(hash)
     : hash === 'main' ? document.getElementById('main')
     : document.getElementById(pageName === 'home' ? 'hero-title' : pageName + '-title');
+  if (hash === 'method' && target) target.open = true;
   requestAnimationFrame(() => {
     if (focus && target) {
       target.setAttribute('tabindex', '-1');
       target.focus({preventScroll: true});
     }
-    if ((hash === 'start' || hash === 'scope' || hash.startsWith('result-')) && target) {
+    if ((hash === 'start' || resultAnchor) && target) {
       target.scrollIntoView({behavior: 'instant', block: 'start'});
     } else window.scrollTo({top: 0, behavior: 'instant'});
   });
@@ -88,26 +90,53 @@ for (const button of modes) button.addEventListener('click', () => {
 });
 updateComparison();
 
-const copy = document.querySelector('[data-copy]');
-copy.disabled = false;
-copy.addEventListener('click', async () => {
-  const code = document.getElementById(copy.dataset.copy);
-  const status = document.getElementById('copy-status');
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    copy.textContent = '복사 완료';
-    status.textContent = '실행 명령을 클립보드에 복사했습니다.';
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copy.textContent = '명령 선택됨';
-    status.textContent = '자동 복사가 지원되지 않아 명령을 선택했습니다. 복사 단축키를 사용하세요.';
+for (const copy of document.querySelectorAll('[data-copy]')) {
+  copy.disabled = false;
+  let resetTimer;
+  copy.addEventListener('click', async () => {
+    const code = document.getElementById(copy.dataset.copy);
+    const status = document.getElementById(copy.dataset.copy + '-status');
+    window.clearTimeout(resetTimer);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copy.textContent = '복사 완료';
+      status.textContent = '실행 명령을 클립보드에 복사했습니다.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = '명령 선택됨';
+      status.textContent = '자동 복사가 지원되지 않아 명령을 선택했습니다. 복사 단축키를 사용하세요.';
+    }
+    resetTimer = window.setTimeout(() => { copy.textContent = copy.dataset.copyLabel; }, 2500);
+  });
+}
+
+// Keep both diagrams in sync, while always respecting the system motion setting.
+const motionButtons = [...document.querySelectorAll('[data-motion-toggle]')];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let motionPaused = false;
+try { motionPaused = localStorage.getItem('gapfuzz-motion-paused') === 'true'; } catch {}
+function updateMotion() {
+  const reduced = reducedMotion.matches;
+  document.documentElement.dataset.motionPaused = String(motionPaused || reduced);
+  for (const button of motionButtons) {
+    button.disabled = reduced;
+    button.setAttribute('aria-pressed', String(motionPaused || reduced));
+    button.setAttribute('aria-label', reduced ? '시스템 동작 줄이기 설정으로 애니메이션 중지됨' : motionPaused ? '애니메이션 재생' : '애니메이션 일시정지');
+    button.querySelector('[data-motion-label]').textContent = reduced ? '동작 줄이기 적용됨' : motionPaused ? '재생' : '일시정지';
+    button.querySelector('.motion-icon').textContent = motionPaused && !reduced ? '▶' : 'Ⅱ';
   }
-  window.setTimeout(() => { copy.textContent = '명령 복사'; }, 2500);
+}
+for (const button of motionButtons) button.addEventListener('click', () => {
+  motionPaused = !motionPaused;
+  try { localStorage.setItem('gapfuzz-motion-paused', String(motionPaused)); } catch {}
+  updateMotion();
 });
+reducedMotion.addEventListener('change', updateMotion);
+updateMotion();
 
 // The illustration describes reachability, not a measured result.
 const reachDemo = document.querySelector('.reach-demo');

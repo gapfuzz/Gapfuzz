@@ -6,9 +6,26 @@
   <meta name="description" content="GapFuzz는 퍼징 하네스의 사각지대를 진단하고, Claude API로 하네스를 개선한 뒤 실행 결과로 검증합니다. 프로젝트 구조, 최종 실험 결과, 재현 방법을 확인하세요.">
   <meta name="theme-color" content="#080808">
   <title>GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다</title>
+  <link rel="canonical" href="https://gapfuzz.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GapFuzz">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://gapfuzz.github.io/">
+  <meta property="og:title" content="GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다">
+  <meta property="og:description" content="놓친 API와 막힌 분기를 찾고, 하네스를 고친 뒤 실행 결과로 검증합니다. 작동 방식과 실험 결과를 확인하세요.">
+  <meta property="og:image" content="https://gapfuzz.github.io/assets/social-card.png?v=655b8c61f7ff">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다. 입력이 하네스를 지나 더 넓은 코드 영역으로 이어지는 도식.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다">
+  <meta name="twitter:description" content="놓친 API와 막힌 분기를 찾고, 하네스를 고친 뒤 실행 결과로 검증합니다.">
+  <meta name="twitter:image" content="https://gapfuzz.github.io/assets/social-card.png?v=655b8c61f7ff">
+  <meta name="twitter:image:alt" content="GapFuzz의 핵심 소개와 코드 도달 범위 확장 도식">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23080808'/%3E%3Cpath d='M28 13H15v14h13v-7h-8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=2d90c498b854">
-  <script src="app.js?v=fa08153b8f8c" defer></script>
+  <link rel="stylesheet" href="styles.css?v=f9087b0aa3cc">
+  <script src="app.js?v=f05fa1010e5c" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 이동</a>
@@ -30,7 +47,8 @@
         <p class="hero-lede"><em class="highlight">놓친 API와 막힌 분기</em>를 찾고,<br>하네스를 고친 뒤 실행 결과로 검증합니다.</p>
         <a class="button primary" href="#start">빠른 시작 <span aria-hidden="true">↓</span></a>
       </div>
-      <svg class="hero-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420" role="img" aria-labelledby="hero-art-title hero-art-desc">
+      <div class="hero-visual">
+        <svg class="hero-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420" role="img" aria-labelledby="hero-art-title hero-art-desc">
 <title id="hero-art-title">하네스를 지나 더 넓은 코드 영역으로</title><desc id="hero-art-desc">스캔 선이 코드 영역을 위에서 아래로 훑고, 지나간 코드 블록이 차례로 밝혀지는 도식입니다.</desc>
 <defs><pattern id="hero-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#303b36"/></pattern><linearGradient id="hero-scan-trail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6f1d0" stop-opacity="0"/><stop offset="1" stop-color="#a6f1d0" stop-opacity=".2"/></linearGradient><clipPath id="hero-scan-bounds"><rect x="283" y="78" width="235" height="238"/></clipPath></defs>
 <rect x="15" y="42" width="530" height="326" fill="url(#hero-dots)" opacity=".65"/>
@@ -94,20 +112,25 @@
 <rect class="hero-cell hero-cell-new" x="486" y="278" width="23" height="23" fill="#a6f1d0" opacity=".65" style="--scan-delay:3.6s"/>
 <g clip-path="url(#hero-scan-bounds)" aria-hidden="true"><g class="hero-scan-beam"><rect x="283" y="28" width="235" height="58" fill="url(#hero-scan-trail)"/><path d="M283 86h235" stroke="#a6f1d0" stroke-width="1.8"/><path d="M283 86h235" stroke="#dfffee" stroke-opacity=".35" stroke-width="5"/></g></g>
 <g font-family="ui-monospace,monospace" font-size="12" letter-spacing="1.3" fill="#9cadA2"><text x="67" y="350" text-anchor="middle">INPUT</text><text x="200" y="350" text-anchor="middle">HARNESS</text><text x="402" y="350" text-anchor="middle">CODE REACH</text></g></svg>
+        <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" aria-label="애니메이션 일시정지" disabled><span class="motion-icon" aria-hidden="true">Ⅱ</span><span data-motion-label>일시정지</span></button>
+      </div>
     </section>
   <section class="shell section start-section" id="start" aria-labelledby="start-title">
     <div class="start-copy"><p class="eyebrow">QUICK START</p><h2 id="start-title" tabindex="-1">같은 환경에서<br>직접 확인하세요.</h2><p>실험 환경은 Ubuntu 24.04와 clang 18.1.3입니다. Docker 컨테이너에서 환경을 점검하고, zlib의 기준 하네스를 2분 실행해 첫 진단 리포트를 만듭니다.</p><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/evaluation/README.md">전체 평가·재현 절차 ↗</a><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/docs/DETAILS.md#사용법">전체 명령과 옵션 ↗</a><p class="api-note">LLM 수정에는 Claude API 키가 필요합니다. 환경 변수로만 설정하며, 이 사이트에서는 키를 입력받지 않습니다.</p></div>
-    <div class="terminal"><div class="terminal-head"><span>TERMINAL / Docker</span><button class="copy-button" type="button" data-copy="quickstart" disabled>명령 복사</button><span class="sr" id="copy-status" role="status"></span></div><pre id="quickstart"><code><span class="comment"># 호스트에서</span>
-git clone https://github.com/gapfuzz/Gapfuzz.git gapfuzz
+    <div class="quickstart-steps">
+      <div class="quickstart-step"><h3><span>01</span>호스트에서 컨테이너 열기</h3><p>내 컴퓨터의 터미널에서 실행하세요. 마지막 명령을 실행하면 컨테이너 셸로 들어갑니다.</p>
+        <div class="terminal"><div class="terminal-head"><span>HOST / Docker</span><button class="copy-button" type="button" data-copy="quickstart-host" data-copy-label="호스트 명령 복사" disabled>호스트 명령 복사</button><span class="sr" id="quickstart-host-status" role="status"></span></div><pre id="quickstart-host" tabindex="0" aria-label="호스트에서 실행할 명령"><code>git clone https://github.com/gapfuzz/Gapfuzz.git gapfuzz
 cd gapfuzz
 docker build -t gapfuzz .
-docker run --rm -it --cap-add SYS_PTRACE -v "$PWD":/work gapfuzz bash
-
-<span class="comment"># 컨테이너 안에서</span>
-python3 scripts/exp.py doctor
+docker run --rm -it --cap-add SYS_PTRACE -v "$PWD":/work gapfuzz bash</code></pre></div>
+      </div>
+      <div class="quickstart-step"><h3><span>02</span>컨테이너에서 첫 리포트 만들기</h3><p>위 단계에서 열린 컨테이너 셸에 붙여 넣으세요. 환경 점검 후 zlib 기준 하네스를 실행합니다.</p>
+        <div class="terminal"><div class="terminal-head"><span>CONTAINER / bash</span><button class="copy-button" type="button" data-copy="quickstart-container" data-copy-label="컨테이너 명령 복사" disabled>컨테이너 명령 복사</button><span class="sr" id="quickstart-container-status" role="status"></span></div><pre id="quickstart-container" tabindex="0" aria-label="컨테이너에서 실행할 명령"><code>python3 scripts/exp.py doctor
 python3 scripts/exp.py fetch zlib
 python3 scripts/tgt.py build zlib official
 python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><div class="terminal-output"><span>OUTPUT</span><code>out/targets/zlib/official/r1/gap/gap_report.html</code></div></div>
+      </div>
+    </div>
   </section>
   </div>
   <div class="shell page-bar" id="page-bar" hidden><a href="#home">← 메인 홈</a><span id="page-label"></span></div>
@@ -184,6 +207,7 @@ python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><d
 </svg></div>
         <div class="reach-input"><span aria-hidden="true">↑</span><strong>퍼징 입력</strong><span aria-hidden="true">↑</span></div>
         <p class="reach-status" id="reach-status" aria-live="polite">입력이 X에서 차단됩니다. 그 뒤의 사각지대에는 도달하지 못합니다.</p>
+        <div class="reach-motion"><button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" aria-label="애니메이션 일시정지" disabled><span class="motion-icon" aria-hidden="true">Ⅱ</span><span data-motion-label>일시정지</span></button></div>
       </figure>
       <div class="why-copy"><h3>입력만 바꿔서는<br><em class="highlight">열리지 않는 코드</em>가 있습니다.</h3><p>라이브러리는 하네스를 통해 입력을 받습니다. 하네스가 호출 경로를 만들지 않거나 인자를 하나로 고정하면, 해당 경로는 퍼징 시간을 늘려도 열리지 않습니다.</p>
         <div class="blind-spot"><span class="eyebrow">BLIND SPOT / 01</span><h4>부르지 않는 API</h4><p>하네스가 호출하지 않는 기능은 퍼저가 입력을 얼마나 많이 만들어도 실행되지 않습니다.</p></div>
@@ -203,31 +227,9 @@ python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><d
     <div><span class="fact-label">커버리지가 상승한 라이브러리</span><strong>10<span> / 10</span></strong><small>최종 집계 대상 기준</small></div>
     <div><span class="fact-label">중단 없이 실행 완료</span><strong>6<span> / 10</span></strong><small><a href="#scope">중단 원인과 집계 범위 ↓</a></small></div>
   </div>
-    <div class="method-section" aria-labelledby="comparison-title">
-      <h3 class="subheading" id="comparison-title">무엇과 비교했나요?</h3>
-      <p class="method-intro">같은 라이브러리의 하네스 묶음을 세 단계로 비교했습니다. 비교 기준은 <em class="highlight">OSS-Fuzz에 등록된 하네스 전체</em>이며, GapFuzz의 기존 하네스 수정과 새 API 하네스 추가 효과를 나누어 봅니다.</p>
-      <div class="comparison-groups">
-        <div class="comparison-group"><span class="group-letter">A</span><h4>기준 · OSS-Fuzz 원본</h4><p>라이브러리별 기존 하네스를 모두 실행합니다. 각 하네스의 커버리지를 합집합으로 합쳐 기준 범위를 정합니다.</p><code>기존 하네스 N개 × 1시간</code></div>
-        <div class="comparison-group"><span class="group-letter">B</span><h4>수정 · 기존 하네스 개선</h4><p>수정본이 있는 하네스를 GapFuzz가 고친 버전으로 교체합니다. 나머지는 유지하므로 하네스 수와 총 퍼징 시간은 <em class="highlight">A와 같습니다.</em></p><code>수정본을 반영한 N개 × 1시간</code></div>
-        <div class="comparison-group"><span class="group-letter">C</span><h4>확장 · 새 API 하네스 추가</h4><p>B에 기존 묶음이 부르지 않는 공개 API를 호출하는 gapfuzz_ops <em class="highlight">하네스 하나를 추가합니다.</em></p><code>(N + 1)개 × 1시간</code></div>
-      </div>
-      <div class="comparison-questions"><div><b>A → B / 수정 효과</b>하네스 수와 총 시간이 같을 때, 기존 하네스를 고치면 얼마나 오를까요?</div><div><b>B → C / 확장 효과</b>미호출 API를 실행하는 하네스를 더하면 얼마나 오를까요?</div><div><b>A → C / 전체 효과</b>기존 하네스 수정과 API 확장을 모두 적용하면 얼마나 오를까요?</div><div><b>C 동일 계산량 / 시간 보정</b>C의 총 퍼징 시간을 A·B와 같게 맞춰도 효과가 유지될까요?</div></div>
-      <div class="protocol-grid"><div><h4>1시간 × 10회 · 반복 실험</h4><p>하네스당 1시간씩 실행하고, 같은 회차는 같은 시드·컴퓨터로 비교합니다. 묶음별 분기 커버리지와 회차별 차이의 중앙값을 보고, 대응 Wilcoxon 부호순위 검정(양측·정확)으로 평가합니다. 수정하지 않은 하네스의 실행 기록은 묶음끼리 공유합니다.</p></div><div><h4>24시간 × 1회 · 장시간 실험</h4><p>하네스당 24시간 실행하며 1·6·12·24시간의 변화를 확인합니다. 1회 실험이므로 통계적 유의성 대신 차이의 크기와 방향을 봅니다. 최종 장시간 비교에는 9개 라이브러리가 포함됩니다.</p></div></div>
-      <div class="budget-note"><strong>‘1시간’은 묶음 전체가 아니라 하네스 하나당 시간입니다.</strong>A·B는 N CPU시간, C는 N+1 CPU시간을 사용합니다. 동일 계산량 C는 각 하네스를 60 × N / (N+1)분 실행한 시점으로 맞춥니다. 예를 들어 zlib은 A·B가 9개 × 60분, C가 10개 × 60분이며, 동일 계산량 C는 10개 × 54분으로 총 9 CPU시간입니다.</div>
-      <details class="dataset-details"><summary>실험 라이브러리 11개와 묶음별 하네스 수 보기</summary><div class="table-scroll"><table class="data-table"><caption class="sr">라이브러리별 A·B·C 하네스 수와 최종 집계 범위</caption><thead><tr><th scope="col">라이브러리</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">최종 집계</th></tr></thead><tbody><tr><th scope="row">cJSON</th><td>1</td><td>1</td><td>2</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">expat</th><td>2</td><td>2</td><td>3</td><td>최종 집계 제외</td></tr>
-<tr><th scope="row">http-parser</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">json-c</th><td>4</td><td>4</td><td>5</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">jsoncpp</th><td>1</td><td>1</td><td>2</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">libucl</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">libyaml</th><td>9</td><td>9</td><td>10</td><td>1시간만 포함</td></tr>
-<tr><th scope="row">pugixml</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">TinyXML2</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">yyjson</th><td>3</td><td>3</td><td>4</td><td>1시간 · 24시간 포함</td></tr>
-<tr><th scope="row">zlib</th><td>9</td><td>9</td><td>10</td><td>1시간 · 24시간 포함</td></tr></tbody></table></div><p class="source-note">A·B·C의 구성은 회차별 원본 기록에서 가져옵니다. expat의 제외 사유와 실행 중단은 아래 ‘결과를 읽는 기준’에서 설명합니다.</p></details>
-    </div>
     <div class="results-panel">
       <div class="chart-toolbar"><div><h3>라이브러리별 분기 커버리지</h3><p>각 묶음의 10회 중앙값 · 단위 %</p></div><div class="segmented" role="group" aria-label="비교 조건"><button type="button" data-mode="full" aria-pressed="true" disabled>하네스당 1시간</button><button type="button" data-mode="equal" aria-pressed="false" disabled>동일 총 계산량</button></div></div>
+      <div class="comparison-key" aria-label="비교 묶음 요약"><span><b>A</b> OSS-Fuzz 원본</span><span><b>B</b> 기존 하네스 수정</span><span><b>C</b> B + API 하네스 1개</span><a href="#method">실험 조건 자세히 ↓</a></div>
       <div class="comparison-controls"><label for="comparison">비교 대상</label><select id="comparison" disabled><option value="ac">A → C · 전체 적용 효과</option><option value="ab">A → B · 기존 하네스 수정 효과</option><option value="bc">B → C · API 하네스 추가 효과</option></select></div>
       <div class="chart-legend"><span><i class="swatch baseline"></i><span id="base-label">A · OSS-Fuzz 기준</span></span><span><i class="swatch improved"></i><span id="improved-label">C · 수정 + API 확장</span></span><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation/results">원본 기록 ↗</a></div>
       <p class="chart-note" id="comparison-note" aria-live="polite">C는 기존 하네스를 수정하고 확장 하네스 1개를 더 실행하므로, A보다 총 CPU 시간이 많습니다.</p>
@@ -316,6 +318,32 @@ python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><d
       </div>
       <p class="chart-footnote">* 상승폭은 같은 회차끼리 비교한 차이의 중앙값입니다. 두 묶음의 중앙값을 뺀 값과 다를 수 있습니다. 라이브러리 이름을 누르면 실험 보고서가 열립니다.</p>
     </div>
+    <details class="method-section" id="method">
+      <summary>실험 설계와 비교 조건<span>A·B·C 구성 · 시간 예산 · 반복 횟수</span></summary>
+      <div class="method-content">
+      <h3 class="subheading" id="comparison-title">무엇과 비교했나요?</h3>
+      <p class="method-intro">같은 라이브러리의 하네스 묶음을 세 단계로 비교했습니다. 비교 기준은 <em class="highlight">OSS-Fuzz에 등록된 하네스 전체</em>이며, GapFuzz의 기존 하네스 수정과 새 API 하네스 추가 효과를 나누어 봅니다.</p>
+      <div class="comparison-groups">
+        <div class="comparison-group"><span class="group-letter">A</span><h4>기준 · OSS-Fuzz 원본</h4><p>라이브러리별 기존 하네스를 모두 실행합니다. 각 하네스의 커버리지를 합집합으로 합쳐 기준 범위를 정합니다.</p><code>기존 하네스 N개 × 1시간</code></div>
+        <div class="comparison-group"><span class="group-letter">B</span><h4>수정 · 기존 하네스 개선</h4><p>수정본이 있는 하네스를 GapFuzz가 고친 버전으로 교체합니다. 나머지는 유지하므로 하네스 수와 총 퍼징 시간은 <em class="highlight">A와 같습니다.</em></p><code>수정본을 반영한 N개 × 1시간</code></div>
+        <div class="comparison-group"><span class="group-letter">C</span><h4>확장 · 새 API 하네스 추가</h4><p>B에 기존 묶음이 부르지 않는 공개 API를 호출하는 gapfuzz_ops <em class="highlight">하네스 하나를 추가합니다.</em></p><code>(N + 1)개 × 1시간</code></div>
+      </div>
+      <div class="comparison-questions"><div><b>A → B / 수정 효과</b>하네스 수와 총 시간이 같을 때, 기존 하네스를 고치면 얼마나 오를까요?</div><div><b>B → C / 확장 효과</b>미호출 API를 실행하는 하네스를 더하면 얼마나 오를까요?</div><div><b>A → C / 전체 효과</b>기존 하네스 수정과 API 확장을 모두 적용하면 얼마나 오를까요?</div><div><b>C 동일 계산량 / 시간 보정</b>C의 총 퍼징 시간을 A·B와 같게 맞춰도 효과가 유지될까요?</div></div>
+      <div class="protocol-grid"><div><h4>1시간 × 10회 · 반복 실험</h4><p>하네스당 1시간씩 실행하고, 같은 회차는 같은 시드·컴퓨터로 비교합니다. 묶음별 분기 커버리지와 회차별 차이의 중앙값을 보고, 대응 Wilcoxon 부호순위 검정(양측·정확)으로 평가합니다. 수정하지 않은 하네스의 실행 기록은 묶음끼리 공유합니다.</p></div><div><h4>24시간 × 1회 · 장시간 실험</h4><p>하네스당 24시간 실행하며 1·6·12·24시간의 변화를 확인합니다. 1회 실험이므로 통계적 유의성 대신 차이의 크기와 방향을 봅니다. 최종 장시간 비교에는 9개 라이브러리가 포함됩니다.</p></div></div>
+      <div class="budget-note"><strong>‘1시간’은 묶음 전체가 아니라 하네스 하나당 시간입니다.</strong>A·B는 N CPU시간, C는 N+1 CPU시간을 사용합니다. 동일 계산량 C는 각 하네스를 60 × N / (N+1)분 실행한 시점으로 맞춥니다. 예를 들어 zlib은 A·B가 9개 × 60분, C가 10개 × 60분이며, 동일 계산량 C는 10개 × 54분으로 총 9 CPU시간입니다.</div>
+      <details class="dataset-details"><summary>실험 라이브러리 11개와 묶음별 하네스 수 보기</summary><div class="table-scroll"><table class="data-table"><caption class="sr">라이브러리별 A·B·C 하네스 수와 최종 집계 범위</caption><thead><tr><th scope="col">라이브러리</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">최종 집계</th></tr></thead><tbody><tr><th scope="row">cJSON</th><td>1</td><td>1</td><td>2</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">expat</th><td>2</td><td>2</td><td>3</td><td>최종 집계 제외</td></tr>
+<tr><th scope="row">http-parser</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">json-c</th><td>4</td><td>4</td><td>5</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">jsoncpp</th><td>1</td><td>1</td><td>2</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">libucl</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">libyaml</th><td>9</td><td>9</td><td>10</td><td>1시간만 포함</td></tr>
+<tr><th scope="row">pugixml</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">TinyXML2</th><td>2</td><td>2</td><td>3</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">yyjson</th><td>3</td><td>3</td><td>4</td><td>1시간 · 24시간 포함</td></tr>
+<tr><th scope="row">zlib</th><td>9</td><td>9</td><td>10</td><td>1시간 · 24시간 포함</td></tr></tbody></table></div><p class="source-note">A·B·C의 구성은 회차별 원본 기록에서 가져옵니다. expat의 제외 사유와 실행 중단은 아래 ‘결과를 읽는 기준’에서 설명합니다.</p></details>
+    </div>
+    </details>
     <div class="findings"><div><span class="eyebrow">A → B / 기존 하네스 수정</span><strong>+2.5%p</strong><p>고정된 인자와 좁은 값 범위를 바꿔, 기존 호출이 도달하는 분기를 넓혔습니다.</p></div><div><span class="eyebrow">B → C / 미호출 API 확장</span><strong>+12.2%p</strong><p>기존 하네스 묶음이 부르지 않는 공개 API를 새 하네스에서 실행했습니다.</p></div><div><span class="eyebrow">장시간 비교</span><strong>1시간 &gt; 24시간</strong><p>9개 비교 대상에서 적용 후 1시간 커버리지가 기존 하네스의 24시간 결과보다 높았습니다.</p></div></div>
     <p class="source-note">+2.5%p와 +12.2%p는 각 비교의 라이브러리별 상승폭 중앙값입니다. 중앙값끼리 더한 값은 전체 효과 +19.7%p와 같지 않을 수 있습니다.</p>
     <div class="long-run" aria-labelledby="long-run-title"><h3 class="subheading" id="long-run-title">더 오래 돌리는 것과 비교하면?</h3><p>장시간 실험에서도 9개 라이브러리 모두 C의 1시간 시점이 A의 24시간 결과보다 높았습니다. 아래 값은 같은 24시간 실험의 중간·최종 기록이며, 위 그래프의 1시간 × 10회 중앙값과는 별도입니다. C는 하네스를 하나 더 사용하므로 시간당 총 계산량도 다릅니다.</p>
