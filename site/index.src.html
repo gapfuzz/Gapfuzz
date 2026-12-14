@@ -4,84 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GapFuzz는 퍼징 하네스의 사각지대를 진단하고, Claude API로 하네스를 개선한 뒤 실행 결과로 검증합니다. 프로젝트 구조, 최종 실험 결과, 재현 방법을 확인하세요.">
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#080808">
   <title>GapFuzz — 퍼저가 확인할 수 있는 코드 범위를 넓힙니다</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232d56db'/%3E%3Cpath d='M28 13H15v14h13v-7h-8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23080808'/%3E%3Cpath d='M28 13H15v14h13v-7h-8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 이동</a>
-<header class="site-header">
-  <div class="shell header-inner">
-    <a class="brand" href="#main" aria-label="GapFuzz 홈"><span class="brand-icon" aria-hidden="true">G</span>GapFuzz<span class="brand-tag">RESEARCH PROJECT</span></a>
-    <nav aria-label="주요 메뉴">
-      <a href="#results">실험 결과</a><a href="#architecture">작동 방식</a><a href="#start">빠른 시작</a>
-      <a class="repo-link" href="https://github.com/gapfuzz/Gapfuzz">GitHub <span aria-hidden="true">↗</span></a>
-    </nav>
-  </div>
-</header>
-<main id="main">
-  <section class="shell hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> 정보보호프로젝트2 · 2026 가을</p>
-      <h1 id="hero-title">퍼저가 확인할 수 있는<br><span>코드 범위를 넓힙니다.</span></h1>
-      <p class="hero-lede">하네스가 부르지 않는 API, 항상 같은 값으로 막힌 분기.<br class="desktop-break"> GapFuzz는 그 원인을 하네스 코드까지 추적하고,<br class="desktop-break"> 고친 뒤 실제로 실행되는지 확인합니다.</p>
-      <div class="actions"><a class="button primary" href="#results">최종 결과 보기 <span aria-hidden="true">↓</span></a><a class="button secondary" href="#start">직접 실행하기 <span aria-hidden="true">↗</span></a></div>
-      <p class="stack">C / C++ <span>·</span> libFuzzer <span>·</span> clang AST <span>·</span> Claude API</p>
-    </div>
-    <div class="hero-diagram" aria-label="호출 관계와 실행 커버리지를 결합해 원인을 진단하고 하네스 개선 후 검증하는 구조">
-      <div class="diagram-top"><span>INSIDE GAPFUZZ</span><span class="mono">01 — 03</span></div>
-      <div class="diagram-inputs"><div><span class="diagram-number">01 / STATIC</span><strong>호출 관계</strong><small>소스 · 헤더 · 하네스</small></div><div><span class="diagram-number">01 / DYNAMIC</span><strong>실행 커버리지</strong><small>퍼징 · 코퍼스 재실행</small></div></div>
-      <div class="diagram-join" aria-hidden="true"><span></span><b>↓</b><span></span></div>
-      <div class="diagram-diagnosis"><span class="diagram-number">02 / DIAGNOSE</span><strong>하네스의 어디를 고칠까?</strong><small>막힌 분기 → 원인 → 코드 줄 · 인자</small></div>
-      <div class="diagram-arrow" aria-hidden="true">↓</div>
-      <div class="diagram-loop"><div><span class="diagram-number">03 / IMPROVE</span><strong>하네스 개선</strong></div><span aria-label="수정과 검증 반복">⇄</span><div><span class="diagram-number">CHECK</span><strong>실행 · 검증</strong></div></div>
-      <p class="diagram-caption">검증 결과를 다음 수정의 피드백으로</p>
-    </div>
-  </section>
-
-  <section class="shell facts" aria-label="최종 결과 요약">
-    <div><span class="fact-label">분기 커버리지 상승폭 중앙값</span><strong>+19.7<span>%p</span></strong><small>라이브러리별 +3.0~+45.9%p</small></div>
-    <div><span class="fact-label">미호출 공개 API 비율</span><strong>76<span>%</span><i>→</i>58<span>%</span></strong><small>10개 라이브러리 모두 감소</small></div>
-    <div><span class="fact-label">커버리지가 상승한 라이브러리</span><strong>10<span> / 10</span></strong><small>최종 집계 대상 기준</small></div>
-    <div><span class="fact-label">중단 없이 실행 완료</span><strong>6<span> / 10</span></strong><small><a href="#scope">중단 원인과 집계 범위 ↓</a></small></div>
-  </section>
-
-  <section class="shell section" id="results" aria-labelledby="results-title">
-    <div class="section-heading"><div><p class="eyebrow">01 / EVALUATION</p><h2 id="results-title">같은 라이브러리,<br>더 넓어진 실행 범위.</h2></div><p class="section-intro">OSS-Fuzz 하네스 전체를 기준으로 비교했습니다.<br>각 하네스를 1시간씩, 같은 시드로 10회 실행하고<br>하네스 묶음별 커버리지를 합쳤습니다.</p></div>
-    <div class="results-panel">
-      <div class="chart-toolbar"><div><h3>라이브러리별 분기 커버리지</h3><p>각 묶음의 10회 중앙값 · 단위 %</p></div><div class="segmented" role="group" aria-label="비교 조건"><button type="button" data-mode="full" aria-pressed="true" disabled>하네스당 1시간</button><button type="button" data-mode="equal" aria-pressed="false" disabled>동일 총 계산량</button></div></div>
-      <div class="chart-legend"><span><i class="swatch baseline"></i>A · OSS-Fuzz 기준</span><span><i class="swatch improved"></i>C · 수정 + API 확장</span><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation/results">원본 기록 ↗</a></div>
-      <p class="chart-note" id="comparison-note" aria-live="polite">C는 기존 하네스를 수정하고 확장 하네스 1개를 더 실행하므로, A보다 총 CPU 시간이 많습니다.</p>
-      <div class="coverage-table" role="table" aria-label="라이브러리별 분기 커버리지 비교">
-        <div class="coverage-head" role="row"><span role="columnheader">라이브러리</span><span role="columnheader">기준 → 적용 후</span><span role="columnheader">상승폭*</span></div>
-        <!--@@RESULT_ROWS@@-->
+<header class="site-header"><div class="shell header-inner">
+  <a class="brand" href="#home" aria-label="GapFuzz 홈">GAPFUZZ<span class="brand-mark" aria-hidden="true">↗</span></a>
+  <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="global-menu"><span>MENU</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
+  <nav id="global-menu" class="global-menu" aria-label="주요 메뉴" hidden>
+    <a href="#home">홈</a><a href="#why">00 왜 GapFuzz인가?</a><a href="#results">01 실험 결과</a><a href="#architecture">02 작동 방식</a><a href="#start">03 빠른 시작</a><a href="#project">04 프로젝트 자료</a><a href="https://github.com/gapfuzz/Gapfuzz">GitHub ↗</a>
+  </nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div id="view-home" data-page="home">
+    <section class="shell hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">GAPFUZZ / 2026 RESEARCH PROJECT</p>
+        <h1 id="hero-title">퍼저가 확인할 수 있는<br>코드 범위를 넓힙니다.</h1>
+        <p class="hero-lede">놓친 API와 막힌 분기를 찾고,<br>하네스를 고친 뒤 실행 결과로 검증합니다.</p>
+        <a class="button primary" href="#start">빠른 시작 <span aria-hidden="true">↓</span></a>
       </div>
-      <p class="chart-footnote">* 상승폭은 같은 회차끼리 비교한 차이의 중앙값입니다. 두 묶음의 중앙값을 뺀 값과 다를 수 있습니다. 라이브러리 이름을 누르면 실험 보고서가 열립니다.</p>
-    </div>
-    <div class="findings"><div><span class="eyebrow">기존 하네스 수정</span><strong>+2.5%p</strong><p>고정된 인자와 좁은 값 범위를 바꿔, 기존 호출이 도달하는 분기를 넓혔습니다.</p></div><div><span class="eyebrow">미호출 API 확장</span><strong>+12.2%p</strong><p>기존 하네스 묶음이 부르지 않는 공개 API를 새 하네스에서 실행했습니다.</p></div><div><span class="eyebrow">장시간 비교</span><strong>1시간 &gt; 24시간</strong><p>9개 비교 대상에서 적용 후 1시간 커버리지가 기존 하네스의 24시간 결과보다 높았습니다.</p></div></div>
-    <p class="source-note">요약 수치는 <a href="https://github.com/gapfuzz/Gapfuzz#결과">최신 README의 최종 결과</a>, 그래프는 각 라이브러리의 <code>UNION.md</code>를 기준으로 합니다. 분기 커버리지의 상승과 실행 안정성은 별도로 평가합니다.</p>
-    <div class="scope" id="scope"><div><p class="eyebrow">SCOPE &amp; LIMITS</p><h3>결과를 읽는 기준</h3></div><div class="scope-details">
-      <details open><summary>11개를 실험하고, 최종 집계에는 10개를 포함했습니다.</summary><p>expat은 1시간 실험의 회차당 실행 수가 약 26만 회로 다른 라이브러리의 2천만~1억 8천만 회보다 크게 적었습니다. 24시간 실험의 1시간 시점과도 분기 커버리지가 달라(27.9% vs 42.5%) 집계에서 제외했습니다. <a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation/results/expat">원본 결과는 보존되어 있습니다 ↗</a></p></details>
-      <details><summary>실행 중단은 4개 라이브러리에서 발생했습니다.</summary><ul><li><b>jsoncpp:</b> GapFuzz 하네스 timeout, 10/10회.</li><li><b>cJSON:</b> GapFuzz 하네스에서 라이브러리 코드의 정의되지 않은 동작(NaN을 int로 변환), 1/10회.</li><li><b>libucl:</b> 기존·수정 하네스의 메모리 누수. 기존 하네스는 4/10회.</li><li><b>pugixml:</b> 기존 하네스 timeout, 1/10회.</li></ul><p>중단 원인은 <code>triage</code>의 자동 분류 결과이며, 사람이 직접 원인을 분석하지는 않았습니다.</p></details>
-      <details><summary>동일 계산량과 24시간 실험은 조건을 함께 확인해야 합니다.</summary><p>동일 계산량 비교는 확장 하네스까지 포함한 총 퍼징 시간을 기준 묶음과 맞춥니다. 일부 예전 기록은 실행 중 코퍼스 스냅샷 대신 파일 시각으로 근사했으므로 각 보고서의 조건을 확인하세요. libyaml은 24시간 실험에서 제외했고, expat을 제외한 9개가 최종 장시간 비교 대상입니다.</p></details>
-    </div></div>
-  </section>
-
-  <section class="architecture-band" id="architecture" aria-labelledby="architecture-title"><div class="shell section">
-    <div class="section-heading"><div><p class="eyebrow">02 / ARCHITECTURE</p><h2 id="architecture-title">진단에서 수정까지.<br>판정은 실행 결과로.</h2></div><p class="section-intro">호출 관계와 커버리지를 함께 읽고,<br>하네스 수정과 API 확장을 각각 처리합니다.<br>검증에 실패하면 근거를 다음 수정에 돌려줍니다.</p></div>
-    <ol class="architecture-steps">
-      <li><span class="step-number">01</span><h3>진단</h3><p>clang AST와 실행 커버리지를 대조해 공개 API를 분류하고, 막힌 분기의 원인을 하네스 줄·인자까지 추적합니다.</p><code>ast_index · analyze · causes</code></li>
-      <li><span class="step-number">02</span><h3>수정 · 확장</h3><p>Claude API로 기존 하네스를 수정합니다. 어느 하네스도 부르지 않는 API는 우선순위를 매겨 새 하네스에 추가합니다.</p><code>llmfix · llmops</code></li>
-      <li><span class="step-number">03</span><h3>실행 · 검증</h3><p>후보를 다시 빌드·퍼징해 분기 개방과 API 실행을 확인합니다. 크래시가 나면 원인을 분류하고 후보를 채택하지 않습니다.</p><code>verify · triage</code></li>
-      <li><span class="step-number">04</span><h3>평가 · 보고</h3><p>사용자가 후보를 검토·반영한 뒤 기준 하네스와 장시간 비교합니다. 회차별 기록과 보고서로 개선 효과를 남깁니다.</p><code>exp.py · report</code></li>
-    </ol>
-    <div class="architecture-bottom"><span>수정 ↔ 검증 반복은 설정한 재시도 한도 내에서 진행합니다.</span><a href="https://github.com/gapfuzz/Gapfuzz#아키텍처">저장소 아키텍처 보기 ↗</a></div>
-  </div></section>
-
+      <img class="hero-art" src="assets/coverage-cubes.svg" width="560" height="420" alt="여러 코드 블록과 도달 범위를 상징하는 입체 격자">
+    </section>
   <section class="shell section start-section" id="start" aria-labelledby="start-title">
-    <div class="start-copy"><p class="eyebrow">03 / QUICK START</p><h2 id="start-title">같은 환경에서<br>직접 확인하세요.</h2><p>실험 환경은 Ubuntu 24.04와 clang 18.1.3입니다. Docker 컨테이너에서 환경을 점검하고, zlib의 기준 하네스를 2분 실행해 첫 진단 리포트를 만듭니다.</p><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/evaluation/README.md">전체 평가·재현 절차 ↗</a><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/docs/DETAILS.md#사용법">전체 명령과 옵션 ↗</a><p class="api-note">LLM 수정에는 Claude API 키가 필요합니다. 환경 변수로만 설정하며, 이 사이트에서는 키를 입력받지 않습니다.</p></div>
+    <div class="start-copy"><p class="eyebrow">03 / QUICK START</p><h2 id="start-title" tabindex="-1">같은 환경에서<br>직접 확인하세요.</h2><p>실험 환경은 Ubuntu 24.04와 clang 18.1.3입니다. Docker 컨테이너에서 환경을 점검하고, zlib의 기준 하네스를 2분 실행해 첫 진단 리포트를 만듭니다.</p><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/evaluation/README.md">전체 평가·재현 절차 ↗</a><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz/blob/main/docs/DETAILS.md#사용법">전체 명령과 옵션 ↗</a><p class="api-note">LLM 수정에는 Claude API 키가 필요합니다. 환경 변수로만 설정하며, 이 사이트에서는 키를 입력받지 않습니다.</p></div>
     <div class="terminal"><div class="terminal-head"><span>TERMINAL / Docker</span><button class="copy-button" type="button" data-copy="quickstart" disabled>명령 복사</button><span class="sr" id="copy-status" role="status"></span></div><pre id="quickstart"><code><span class="comment"># 호스트에서</span>
 git clone https://github.com/gapfuzz/Gapfuzz.git gapfuzz
 cd gapfuzz
@@ -94,13 +44,112 @@ python3 scripts/exp.py fetch zlib
 python3 scripts/tgt.py build zlib official
 python3 scripts/tgt.py repeat zlib official --trials 1 --secs 120</code></pre><div class="terminal-output"><span>OUTPUT</span><code>out/targets/zlib/official/r1/gap/gap_report.html</code></div></div>
   </section>
+  </div>
+  <div class="shell page-bar" id="page-bar" hidden><a href="#home">← 메인 홈</a><span id="page-label"></span></div>
 
-  <section class="shell section project-section" id="project" aria-labelledby="project-title">
-    <div class="section-heading"><div><p class="eyebrow">04 / EXPLORE</p><h2 id="project-title">코드와 근거를 함께.</h2></div><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz#프로젝트-구조">전체 프로젝트 구조 ↗</a></div>
+  <section class="shell section why-section" id="why" data-page="why" aria-labelledby="why-title" hidden>
+    <div class="section-heading"><div><p class="eyebrow">00 / WHY GAPFUZZ</p><h2 id="why-title" tabindex="-1">왜 GapFuzz인가?</h2></div><p class="section-intro">퍼저는 입력을 바꿉니다.<br>무엇을 호출할지는 하네스가 정합니다.</p></div>
+    <div class="why-layout">
+      <figure class="why-figure">
+        <a class="diagram-image-link" href="assets/harness-blind-spots.png" target="_blank" rel="noopener" aria-label="하네스 사각지대 그림 크게 보기 (새 탭)"><img src="assets/harness-blind-spots.png" width="1254" height="1254" loading="lazy" decoding="async" alt="흰색 코드 칸이 실행되지 않는 사각지대를 나타냅니다. 퍼징 입력에서 올라가는 네 경로는 하네스의 X 표시에서 막히며, 점선은 도달하지 못한 라이브러리 코드로 이어집니다."></a>
+        <figcaption>최종 발표 4쪽의 개념을 웹 디자인에 맞춰 재구성 <a href="assets/harness-blind-spots.png" target="_blank" rel="noopener">크게 보기 ↗</a></figcaption>
+      </figure>
+      <div class="why-copy"><h3>입력만 바꿔서는<br>열리지 않는 코드가 있습니다.</h3><p>라이브러리는 하네스를 통해 입력을 받습니다. 하네스가 호출 경로를 만들지 않거나 인자를 하나로 고정하면, 해당 경로는 퍼징 시간을 늘려도 열리지 않습니다.</p>
+        <div class="blind-spot"><span class="eyebrow">BLIND SPOT / 01</span><h4>부르지 않는 API</h4><p>하네스가 호출하지 않는 기능은 퍼저가 입력을 얼마나 많이 만들어도 실행되지 않습니다.</p></div>
+        <div class="blind-spot"><span class="eyebrow">BLIND SPOT / 02</span><h4>고정해 버린 인자</h4><p>항상 같은 값이나 설정만 넘기면, 다른 인자 값에서 열리는 분기가 사각지대로 남습니다.</p></div>
+      </div>
+    </div>
+    <div class="tool-comparison"><h3 class="subheading">진단에서 수정까지 연결합니다.</h3><p class="method-intro">최종 발표에서는 기존 도구가 제공하는 실행·차단 정보를 출발점으로, GapFuzz가 하네스의 원인과 수정 검증을 연결하는 역할을 설명했습니다.</p><div class="comparison-groups"><div class="comparison-group"><h4>llvm-cov</h4><p>무엇이 실행됐는지 확인합니다. 소스의 줄·분기별 실행 정보를 커버리지로 보여 줍니다.</p></div><div class="comparison-group"><h4>Fuzz Introspector</h4><p>어디가 막혔는지 살펴봅니다. 막힌 분기와 그 뒤의 코드, 호출 관계를 분석하는 데 도움을 줍니다.</p></div><div class="comparison-group"><h4>GapFuzz</h4><p>왜 막혔고 무엇을 고칠지 추적합니다. 하네스의 줄·인자에 원인을 연결하고, 수정 후 실제로 열렸는지 검증합니다.</p></div></div></div>
+    <div class="why-answer"><div><span class="eyebrow">THE GAPFUZZ APPROACH</span><h3>막힌 분기에서, 고칠 하네스 코드까지.</h3><p>호출 관계와 커버리지를 함께 읽어 원인을 짚고, 하네스를 바꾼 뒤 실제로 분기와 API가 실행되는지 검증합니다.</p></div><a class="button secondary" href="#architecture">작동 방식 보기 <span aria-hidden="true">↗</span></a></div>
+  </section>
+
+
+  <section class="shell section" id="results" data-page="results" hidden aria-labelledby="results-title">
+    <div class="section-heading"><div><p class="eyebrow">01 / EVALUATION</p><h2 id="results-title" tabindex="-1">같은 라이브러리,<br>더 넓어진 실행 범위.</h2></div><p class="section-intro">OSS-Fuzz 하네스 전체를 기준으로 비교했습니다.<br>각 하네스를 1시간씩, 같은 시드로 10회 실행하고<br>하네스 묶음별 커버리지를 합쳤습니다.</p></div>
+  <div class="facts" aria-label="최종 결과 요약">
+    <div><span class="fact-label">분기 커버리지 상승폭 중앙값</span><strong>+19.7<span>%p</span></strong><small>라이브러리별 +3.0~+45.9%p</small></div>
+    <div><span class="fact-label">미호출 공개 API 비율</span><strong>76<span>%</span><i>→</i>58<span>%</span></strong><small>10개 라이브러리 모두 감소</small></div>
+    <div><span class="fact-label">커버리지가 상승한 라이브러리</span><strong>10<span> / 10</span></strong><small>최종 집계 대상 기준</small></div>
+    <div><span class="fact-label">중단 없이 실행 완료</span><strong>6<span> / 10</span></strong><small><a href="#scope">중단 원인과 집계 범위 ↓</a></small></div>
+  </div>
+    <div class="method-section" aria-labelledby="comparison-title">
+      <h3 class="subheading" id="comparison-title">무엇과 비교했나요?</h3>
+      <p class="method-intro">같은 라이브러리의 하네스 묶음을 세 단계로 비교했습니다. 비교 기준은 OSS-Fuzz에 등록된 하네스 전체이며, GapFuzz의 기존 하네스 수정과 새 API 하네스 추가 효과를 나누어 봅니다.</p>
+      <div class="comparison-groups">
+        <div class="comparison-group"><span class="group-letter">A</span><h4>기준 · OSS-Fuzz 원본</h4><p>라이브러리별 기존 하네스를 모두 실행합니다. 각 하네스의 커버리지를 합집합으로 합쳐 기준 범위를 정합니다.</p><code>기존 하네스 N개 × 1시간</code></div>
+        <div class="comparison-group"><span class="group-letter">B</span><h4>수정 · 기존 하네스 개선</h4><p>수정본이 있는 하네스를 GapFuzz가 고친 버전으로 교체합니다. 나머지는 유지하므로 하네스 수와 총 퍼징 시간은 A와 같습니다.</p><code>수정본을 반영한 N개 × 1시간</code></div>
+        <div class="comparison-group"><span class="group-letter">C</span><h4>확장 · 새 API 하네스 추가</h4><p>B에 기존 묶음이 부르지 않는 공개 API를 호출하는 gapfuzz_ops 하네스 하나를 추가합니다.</p><code>(N + 1)개 × 1시간</code></div>
+      </div>
+      <div class="comparison-questions"><div><b>A → B / 수정 효과</b>하네스 수와 총 시간이 같을 때, 기존 하네스를 고치면 얼마나 오를까요?</div><div><b>B → C / 확장 효과</b>미호출 API를 실행하는 하네스를 더하면 얼마나 오를까요?</div><div><b>A → C / 전체 효과</b>기존 하네스 수정과 API 확장을 모두 적용하면 얼마나 오를까요?</div><div><b>C 동일 계산량 / 시간 보정</b>C의 총 퍼징 시간을 A·B와 같게 맞춰도 효과가 유지될까요?</div></div>
+      <div class="protocol-grid"><div><h4>1시간 × 10회 · 반복 실험</h4><p>하네스당 1시간씩 실행하고, 같은 회차는 같은 시드·컴퓨터로 비교합니다. 묶음별 분기 커버리지와 회차별 차이의 중앙값을 보고, 대응 Wilcoxon 부호순위 검정(양측·정확)으로 평가합니다. 수정하지 않은 하네스의 실행 기록은 묶음끼리 공유합니다.</p></div><div><h4>24시간 × 1회 · 장시간 실험</h4><p>하네스당 24시간 실행하며 1·6·12·24시간의 변화를 확인합니다. 1회 실험이므로 통계적 유의성 대신 차이의 크기와 방향을 봅니다. 최종 장시간 비교에는 9개 라이브러리가 포함됩니다.</p></div></div>
+      <div class="budget-note"><strong>‘1시간’은 묶음 전체가 아니라 하네스 하나당 시간입니다.</strong>A·B는 N CPU시간, C는 N+1 CPU시간을 사용합니다. 동일 계산량 C는 각 하네스를 60 × N / (N+1)분 실행한 시점으로 맞춥니다. 예를 들어 zlib은 A·B가 9개 × 60분, C가 10개 × 60분이며, 동일 계산량 C는 10개 × 54분으로 총 9 CPU시간입니다.</div>
+      <details class="dataset-details"><summary>실험 라이브러리 11개와 묶음별 하네스 수 보기</summary><div class="table-scroll"><table class="data-table"><caption class="sr">라이브러리별 A·B·C 하네스 수와 최종 집계 범위</caption><thead><tr><th scope="col">라이브러리</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">최종 집계</th></tr></thead><tbody><!--@@DATASET_ROWS@@--></tbody></table></div><p class="source-note">A·B·C의 구성은 회차별 원본 기록에서 가져옵니다. expat의 제외 사유와 실행 중단은 아래 ‘결과를 읽는 기준’에서 설명합니다.</p></details>
+    </div>
+    <div class="results-panel">
+      <div class="chart-toolbar"><div><h3>라이브러리별 분기 커버리지</h3><p>각 묶음의 10회 중앙값 · 단위 %</p></div><div class="segmented" role="group" aria-label="비교 조건"><button type="button" data-mode="full" aria-pressed="true" disabled>하네스당 1시간</button><button type="button" data-mode="equal" aria-pressed="false" disabled>동일 총 계산량</button></div></div>
+      <div class="comparison-controls"><label for="comparison">비교 대상</label><select id="comparison" disabled><option value="ac">A → C · 전체 적용 효과</option><option value="ab">A → B · 기존 하네스 수정 효과</option><option value="bc">B → C · API 하네스 추가 효과</option></select></div>
+      <div class="chart-legend"><span><i class="swatch baseline"></i><span id="base-label">A · OSS-Fuzz 기준</span></span><span><i class="swatch improved"></i><span id="improved-label">C · 수정 + API 확장</span></span><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation/results">원본 기록 ↗</a></div>
+      <p class="chart-note" id="comparison-note" aria-live="polite">C는 기존 하네스를 수정하고 확장 하네스 1개를 더 실행하므로, A보다 총 CPU 시간이 많습니다.</p>
+      <div class="coverage-table" role="table" aria-label="라이브러리별 분기 커버리지 비교">
+        <div class="coverage-head" role="row"><span role="columnheader">라이브러리</span><span role="columnheader" id="coverage-column">A → C</span><span role="columnheader">상승폭*</span></div>
+        <!--@@RESULT_ROWS@@-->
+      </div>
+      <p class="chart-footnote">* 상승폭은 같은 회차끼리 비교한 차이의 중앙값입니다. 두 묶음의 중앙값을 뺀 값과 다를 수 있습니다. 라이브러리 이름을 누르면 실험 보고서가 열립니다.</p>
+    </div>
+    <div class="findings"><div><span class="eyebrow">A → B / 기존 하네스 수정</span><strong>+2.5%p</strong><p>고정된 인자와 좁은 값 범위를 바꿔, 기존 호출이 도달하는 분기를 넓혔습니다.</p></div><div><span class="eyebrow">B → C / 미호출 API 확장</span><strong>+12.2%p</strong><p>기존 하네스 묶음이 부르지 않는 공개 API를 새 하네스에서 실행했습니다.</p></div><div><span class="eyebrow">장시간 비교</span><strong>1시간 &gt; 24시간</strong><p>9개 비교 대상에서 적용 후 1시간 커버리지가 기존 하네스의 24시간 결과보다 높았습니다.</p></div></div>
+    <p class="source-note">+2.5%p와 +12.2%p는 각 비교의 라이브러리별 상승폭 중앙값입니다. 중앙값끼리 더한 값은 전체 효과 +19.7%p와 같지 않을 수 있습니다.</p>
+    <div class="long-run" aria-labelledby="long-run-title"><h3 class="subheading" id="long-run-title">더 오래 돌리는 것과 비교하면?</h3><p>장시간 실험에서도 9개 라이브러리 모두 C의 1시간 시점이 A의 24시간 결과보다 높았습니다. 아래 값은 같은 24시간 실험의 중간·최종 기록이며, 위 그래프의 1시간 × 10회 중앙값과는 별도입니다. C는 하네스를 하나 더 사용하므로 시간당 총 계산량도 다릅니다.</p>
+      <details class="dataset-details"><summary>9개 라이브러리 · A 24시간 vs C 1시간 결과 보기</summary><div class="table-scroll"><table class="data-table"><caption class="sr">24시간 단일 실험의 A 최종 결과와 C 1시간 시점 분기 커버리지</caption><thead><tr><th scope="col">라이브러리</th><th scope="col">A · 24시간</th><th scope="col">C · 1시간</th><th scope="col">차이</th></tr></thead><tbody><!--@@LONG_RUN_ROWS@@--></tbody></table></div></details>
+      <div class="protocol-grid"><div><h4>zlib · 시간에 따른 변화</h4><p>A는 24시간 동안 54.1%에 머물렀고, B는 61.8%, C는 80.4%까지 도달했습니다. 1시간 이후에도 C의 커버리지가 증가하는지 시간대별로 확인한 결과입니다.</p><p class="source-note"><a href="https://github.com/gapfuzz/Gapfuzz/blob/main/evaluation/results/zlib/UNION_24h.md">zlib 장시간 원본 기록 ↗</a></p></div><div class="table-scroll"><table class="data-table"><caption class="sr">zlib 24시간 실험의 시간대별 분기 커버리지</caption><thead><tr><th scope="col">시점</th><th scope="col">A · 기준</th><th scope="col">B · 수정</th><th scope="col">C · 확장</th></tr></thead><tbody><!--@@ZLIB_CURVE_ROWS@@--></tbody></table></div></div>
+    </div>
+    <p class="source-note">요약 수치는 <a href="https://github.com/gapfuzz/Gapfuzz#결과">최신 README의 최종 결과</a>, 그래프는 각 라이브러리의 <code>UNION.md</code>를 기준으로 합니다. 분기 커버리지의 상승과 실행 안정성은 별도로 평가합니다.</p>
+    <div class="scope" id="scope"><div><p class="eyebrow">SCOPE &amp; LIMITS</p><h3>결과를 읽는 기준</h3></div><div class="scope-details">
+      <details open><summary>11개를 실험하고, 최종 집계에는 10개를 포함했습니다.</summary><p>expat은 1시간 실험의 회차당 실행 수가 약 26만 회로 다른 라이브러리의 2천만~1억 8천만 회보다 크게 적었습니다. 24시간 실험의 1시간 시점과도 분기 커버리지가 달라(27.9% vs 42.5%) 집계에서 제외했습니다. <a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation/results/expat">원본 결과는 보존되어 있습니다 ↗</a></p></details>
+      <details><summary>실행 중단은 4개 라이브러리에서 발생했습니다.</summary><ul><li><b>jsoncpp:</b> GapFuzz 하네스 timeout, 10/10회.</li><li><b>cJSON:</b> GapFuzz 하네스에서 라이브러리 코드의 정의되지 않은 동작(NaN을 int로 변환), 1/10회.</li><li><b>libucl:</b> 기존·수정 하네스의 메모리 누수. 기존 하네스는 4/10회.</li><li><b>pugixml:</b> 기존 하네스 timeout, 1/10회.</li></ul><p>중단 원인은 <code>triage</code>의 자동 분류 결과이며, 사람이 직접 원인을 분석하지는 않았습니다.</p></details>
+      <details><summary>동일 계산량과 24시간 실험은 조건을 함께 확인해야 합니다.</summary><p>동일 계산량 비교는 확장 하네스까지 포함한 총 퍼징 시간을 기준 묶음과 맞춥니다. 일부 예전 기록은 실행 중 코퍼스 스냅샷 대신 파일 시각으로 근사했으므로 각 보고서의 조건을 확인하세요. libyaml은 24시간 실험에서 제외했고, expat을 제외한 9개가 최종 장시간 비교 대상입니다.</p></details>
+    </div></div>
+  </section>
+
+  <section class="architecture-band" id="architecture" data-page="architecture" hidden aria-labelledby="architecture-title"><div class="shell section">
+    <div class="section-heading"><div><p class="eyebrow">02 / ARCHITECTURE</p><h2 id="architecture-title" tabindex="-1">진단에서 수정까지.<br>판정은 실행 결과로.</h2></div><p class="section-intro">호출 관계와 커버리지를 함께 읽고,<br>하네스 수정과 API 확장을 각각 처리합니다.<br>검증에 실패하면 근거를 다음 수정에 돌려줍니다.</p></div>
+    <figure class="system-diagram" aria-labelledby="system-map-title">
+      <figcaption class="diagram-heading"><div><span class="eyebrow">SYSTEM / 01</span><h3 id="system-map-title">전체 아키텍처</h3></div><span>입력 → 분석 → 개선 → 검증</span></figcaption>
+      <div class="flow-input"><span>INPUT</span><strong>라이브러리 소스 · 기존 하네스 · 대상 설정</strong></div>
+      <div class="split-connector" aria-hidden="true"></div>
+      <div class="analysis-pair">
+        <div class="flow-node"><span class="node-label">STATIC ANALYSIS</span><h4>소스 구조 분석</h4><p>함수 · 호출 관계 · 조건식</p><code>clang AST / ast_index</code></div>
+        <div class="flow-node"><span class="node-label">RUNTIME COVERAGE</span><h4>퍼징 · 실행 측정</h4><p>코퍼스 재실행 → 분기 커버리지</p><code>libFuzzer / llvm-cov</code></div>
+      </div>
+      <div class="merge-connector" aria-hidden="true"></div>
+      <div class="flow-node diagnosis-node"><span class="node-label">DIAGNOSIS</span><h4>하네스의 사각지대 진단</h4><p>막힌 분기의 원인 + 미호출 공개 API</p><code>analyze / causes</code></div>
+      <div class="improvement-connector" aria-hidden="true"><span></span></div>
+      <div class="implementation-flow">
+        <div class="flow-node"><span class="node-label">01 / IMPROVE</span><h4>Claude API로 개선</h4><p>기존 하네스 수정 <code>llmfix</code><br>새 API 하네스 추가 <code>llmops</code></p></div>
+        <div class="flow-node"><span class="node-label">02 / VERIFY</span><h4>실행으로 검증</h4><p>분기 개방 · API 실행 확인<br>크래시 원인 분류</p><code>verify / triage</code></div>
+        <div class="flow-node output-node"><span class="node-label">03 / REVIEW</span><h4>채택 후보와 리포트</h4><p>사용자가 검토·반영한 뒤<br>A·B·C 장시간 비교</p><code>report / exp.py</code></div>
+      </div>
+      <p class="diagram-caption">두 분석 결과가 진단에서 합쳐집니다. 생성된 하네스는 실행 검증을 거쳐 후보가 되며, 실패 근거는 아래 루프를 통해 다음 수정에 전달합니다.</p>
+    </figure>
+    <figure class="system-diagram loop-diagram" aria-labelledby="loop-map-title">
+      <figcaption class="diagram-heading"><div><span class="eyebrow">FEEDBACK / 02</span><h3 id="loop-map-title">수정·검증 루프</h3></div><span>통과 조건 충족 + 크래시 없음</span></figcaption>
+      <ol class="loop-steps"><li><span class="loop-index">01</span><h4>후보 생성</h4><p>Claude가 하네스 수정</p></li><li><span class="loop-index">02</span><h4>컴파일</h4><p>실행 가능한지 확인</p></li><li><span class="loop-index">03</span><h4>재퍼징</h4><p>입력 실행·커버리지 수집</p></li><li><span class="loop-index">04</span><h4>목표 판정</h4><p>분기 개방·API 실행</p></li><li><span class="loop-index">05</span><h4>크래시 확인</h4><p>발생 시 후보 채택 안 함</p></li></ol>
+      <div class="feedback-path"><span aria-hidden="true">↰</span><p><strong>실패 근거를 다음 수정으로</strong><span>컴파일 오류 · 미충족 목표 · 크래시 근거를 전달하고, 설정된 시도 한도 안에서 반복합니다.</span></p></div>
+      <div class="loop-outcome"><span class="outcome-mark" aria-hidden="true">✓</span><p><strong>통과하면 채택 후보로 저장</strong><span>모든 목표를 해결했다는 의미는 아닙니다. 변경 내용과 남은 목표를 함께 검토합니다.</span></p></div>
+    </figure>
+    <div class="architecture-bottom"><span>최종 발표의 구조·검증 흐름을 웹 화면에 맞춰 재구성했습니다.</span><a href="https://github.com/gapfuzz/Gapfuzz#아키텍처">모듈별 역할과 원본 설계 ↗</a></div>
+    <div class="design-details"><h3 class="subheading">하네스에서 바꿀 수 있는 원인을 구분합니다.</h3><p>clang AST와 llvm-cov를 함께 읽어, 막힌 조건이 사용하는 값을 하네스의 호출 지점까지 거슬러 올라갑니다.</p><div class="verdict-grid"><div><h4>인자 고정</h4><p>항상 같은 값이나 객체를 넘겨 다른 조건으로 진입하지 못합니다.</p></div><div><h4>설정 API 미호출</h4><p>분기에 영향을 주는 상태나 설정을 바꿀 API를 호출하지 않습니다.</p></div><div><h4>값 범위 좁힘</h4><p>입력을 받더라도 몇 가지 값 중에서만 골라 나머지 경우에 닿지 못합니다.</p></div><div><h4>공개 API 직접 미호출</h4><p>라이브러리 내부에서는 호출되지만 하네스가 직접 호출해 시험하지 않습니다.</p></div></div></div>
+    <div class="design-details"><h3 class="subheading">수정과 확장은 서로 다른 기준으로 검증합니다.</h3><div class="protocol-grid"><div><h4>llmfix · 목표 분기 개방</h4><p>막힌 분기를 겨냥해 기존 하네스를 수정합니다. 목표 분기가 하나 이상 실제로 열려야 통과합니다.</p></div><div><h4>llmops · 새 API 실행</h4><p>기존 하네스 묶음에서 실행하지 않던 API를 새 하네스로 호출합니다. 추가 대상 API가 하나 이상 실행되어야 통과합니다.</p></div></div><div class="budget-note"><strong>생성된 코드가 아니라 실행 결과로 판단합니다.</strong>다시 빌드하고 퍼징한 결과를 확인하며, 검증 중 크래시가 발생한 후보는 채택하지 않습니다. 통과는 최소 한 개의 목표를 달성했다는 뜻이므로, 모든 분기·API를 해결했다는 뜻은 아닙니다.</div></div>
+  </div></section>
+
+
+
+  <section class="shell section project-section" id="project" data-page="project" hidden aria-labelledby="project-title">
+    <div class="section-heading"><div><p class="eyebrow">04 / EXPLORE</p><h2 id="project-title" tabindex="-1">코드와 근거를 함께.</h2></div><a class="text-link" href="https://github.com/gapfuzz/Gapfuzz#프로젝트-구조">전체 프로젝트 구조 ↗</a></div>
     <div class="resource-grid"><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/gapfuzz"><span class="resource-path">gapfuzz/ ↗</span><h3>핵심 분석 코드</h3><p>원인 추적, LLM 수정, 검증 모듈</p></a><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/harnesses"><span class="resource-path">harnesses/ ↗</span><h3>기준·개선 하네스</h3><p>OSS-Fuzz 원본, 수정본, API 확장</p></a><a href="https://github.com/gapfuzz/Gapfuzz/tree/main/evaluation"><span class="resource-path">evaluation/ ↗</span><h3>실험·검증 기록</h3><p>회차별 결과, 대조군, 수정 diff</p></a></div>
+    <div class="design-details"><h3 class="subheading">남은 한계와 다음 단계</h3><p>최종 발표에서 정리한 후속 과제입니다. 현재 결과를 해석할 때는 호출 순서·상태와 실행 안정성의 한계를 함께 봐야 합니다.</p><div class="verdict-grid"><div><h4>호출 순서와 상태</h4><p>여러 API의 호출 순서나 상태 전이에 달린 분기는 후보를 찾아내는 수준입니다. 순서를 구성하고 실제 개방 여부까지 검증하는 것이 다음 과제입니다.</p></div><div><h4>종료 분기 필터링</h4><p>json-c에서 열면 프로그램이 종료되는 분기를 수정 대상으로 제안한 사례가 있었습니다. 이런 분기를 제안 단계에서 걸러야 합니다.</p></div><div><h4>실행 안정성</h4><p>생성 하네스에서도 timeout과 정의되지 않은 동작으로 중단된 실행이 있었습니다. 커버리지 상승과 중단 없이 실행되는지는 별도로 평가합니다.</p></div><div><h4>재현 가능한 비교</h4><p>묶음 구성, 회차별 원본, 동일 계산량 조건을 공개합니다. 수치뿐 아니라 제외 대상과 중단 원인까지 확인할 수 있습니다.</p></div></div></div>
   </section>
 </main>
-<footer class="site-footer"><div class="shell"><div class="footer-top"><a class="brand" href="#main">GapFuzz</a><p>정보보호프로젝트2 · 2026년 가을<br>정태영 · 김지윤 · 허원제 · 이지현</p><div><a href="https://github.com/gapfuzz/Gapfuzz#라이선스와-출처">라이선스와 출처</a><a href="https://github.com/gapfuzz/Gapfuzz#참고-논문">참고 논문</a></div></div><div class="footer-bottom"><span>최신 README와 저장소 실험 기록 기반</span><a href="https://github.com/gapfuzz/Gapfuzz/commit/@@SOURCE_REV@@">데이터 기준 @@SOURCE_SHORT@@ ↗</a></div></div></footer>
+<footer class="site-footer"><div class="shell"><div class="footer-top"><a class="brand" href="#home">GAPFUZZ</a><p>정보보호프로젝트2 · 2026년 가을<br>정태영 · 김지윤 · 허원제 · 이지현</p><div><a href="https://github.com/gapfuzz/Gapfuzz#라이선스와-출처">라이선스와 출처</a><a href="https://github.com/gapfuzz/Gapfuzz#참고-논문">참고 논문</a></div></div><div class="footer-bottom"><span>최신 README와 저장소 실험 기록 기반</span><a href="https://github.com/gapfuzz/Gapfuzz/commit/@@SOURCE_REV@@">데이터 기준 @@SOURCE_SHORT@@ ↗</a></div></div></footer>
 <script id="evaluation-data" type="application/json">/*@@RESULTS@@*/</script>
 </body>
 </html>

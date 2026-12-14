@@ -37,16 +37,20 @@ def trials(lib: str, side: str) -> dict[int, float]:
 def result_data() -> list[dict]:
     output = []
     for lib, name in LIBRARIES.items():
-        base, improved, equal = (trials(lib, side) for side in ('base', 'fixed_ops', 'fixed_ops_equal'))
+        base, fixed, improved, equal = (trials(lib, side) for side in ('base', 'fixed', 'fixed_ops', 'fixed_ops_equal'))
         row = {'id': lib, 'name': name,
                'base': statistics.median(base.values()),
+               'fixed': statistics.median(fixed.values()),
                'improved': statistics.median(improved.values()),
                'equal': statistics.median(equal.values()),
+               'ab_delta': statistics.median(fixed[n] - base[n] for n in base),
+               'bc_delta': statistics.median(improved[n] - fixed[n] for n in base),
+               'bc_equal_delta': statistics.median(equal[n] - fixed[n] for n in base),
                'delta': statistics.median(improved[n] - base[n] for n in base),
                'equal_delta': statistics.median(equal[n] - base[n] for n in base)}
         # Ensure the data shown on the site agrees with the published report.
         report = (RESULTS / lib / 'UNION.md').read_text(encoding='utf-8')
-        labels = {'A 기준': 'base', 'C 수정 + gapfuzz_ops': 'improved', 'C 동일 계산량': 'equal'}
+        labels = {'A 기준': 'base', 'B 수정': 'fixed', 'C 수정 + gapfuzz_ops': 'improved', 'C 동일 계산량': 'equal'}
         for label, key in labels.items():
             line = next(line for line in report.splitlines() if line.startswith(f'| {label} |'))
             cells = [cell.strip() for cell in line.strip('|').split('|')]
@@ -63,11 +67,51 @@ def result_rows(data: list[dict]) -> str:
         rows.append(f'''        <div class="coverage-row" id="result-{r['id']}" role="row">
           <a role="rowheader" href="{REPO}/blob/main/evaluation/results/{r['id']}/UNION.md">{html.escape(r['name'])}</a>
           <div class="bar-pair" role="cell" data-bars aria-label="분기 커버리지: 기준 {r['base']:.1f}%, 적용 후 {r['improved']:.1f}%">
-            <div class="bar-line" aria-hidden="true"><span class="bar-track"><i class="baseline" style="width:{r['base']:.3f}%"></i></span><span class="bar-value">{r['base']:.1f}</span></div>
+            <div class="bar-line" aria-hidden="true"><span class="bar-track"><i class="baseline" data-base-bar style="width:{r['base']:.3f}%"></i></span><span class="bar-value" data-base-value>{r['base']:.1f}</span></div>
             <div class="bar-line" aria-hidden="true"><span class="bar-track"><i class="improved" data-improved-bar style="width:{r['improved']:.3f}%"></i></span><span class="bar-value" data-improved-value>{r['improved']:.1f}</span></div>
           </div>
           <span class="delta" role="cell"><span data-delta>+{r['delta']:.1f}</span><small>%p</small></span>
         </div>''')
+    return '\n'.join(rows)
+
+
+def dataset_rows() -> str:
+    rows = []
+    for lib, name in sorted({**LIBRARIES, 'expat': 'expat'}.items()):
+        counts = []
+        for side in ('base', 'fixed', 'fixed_ops'):
+            record = json.loads((RESULTS / lib / 'union_1h' / side / 'r01.json').read_text())
+            counts.append(len(record['harnesses']))
+        if counts[0] != counts[1] or counts[2] != counts[1] + 1:
+            raise ValueError(f'{lib}: unexpected group sizes')
+        status = '최종 집계 제외' if lib == 'expat' else '1시간만 포함' if lib == 'libyaml' else '1시간 · 24시간 포함'
+        cells = ''.join(f'<td>{n}</td>' for n in counts)
+        rows.append(f'<tr><th scope="row">{html.escape(name)}</th>{cells}<td>{status}</td></tr>')
+    return '\n'.join(rows)
+
+
+def long_run_rows() -> str:
+    rows = []
+    for lib, name in LIBRARIES.items():
+        if lib == 'libyaml':
+            continue
+        root = RESULTS / lib / 'union_24h'
+        a = json.loads((root / 'base/r01.json').read_text())['coverage']['branches']['pct']
+        c = json.loads((root / 'curve/fixed_ops_3600s/r01.json').read_text())['coverage']['branches']['pct']
+        rows.append(f'<tr><th scope="row"><a href="{REPO}/blob/main/evaluation/results/{lib}/UNION_24h.md">{html.escape(name)}</a></th><td>{a:.1f}%</td><td>{c:.1f}%</td><td>{c-a:+.1f}%p</td></tr>')
+    return '\n'.join(rows)
+
+
+def zlib_curve_rows() -> str:
+    rows = []
+    root = RESULTS / 'zlib/union_24h'
+    for hours in (1, 6, 12, 24):
+        values = []
+        for side in ('base', 'fixed', 'fixed_ops'):
+            path = root / (f'{side}/r01.json' if hours == 24 else f'curve/{side}_{hours*3600}s/r01.json')
+            values.append(json.loads(path.read_text())['coverage']['branches']['pct'])
+        cells = ''.join(f'<td>{value:.1f}%</td>' for value in values)
+        rows.append(f'<tr><th scope="row">{hours}시간</th>{cells}</tr>')
     return '\n'.join(rows)
 
 
@@ -79,6 +123,9 @@ def main() -> None:
         cwd=ROOT, text=True).strip()
     page = (HERE / 'index.src.html').read_text(encoding='utf-8')
     page = page.replace('<!--@@RESULT_ROWS@@-->', result_rows(data))
+    page = page.replace('<!--@@DATASET_ROWS@@-->', dataset_rows())
+    page = page.replace('<!--@@LONG_RUN_ROWS@@-->', long_run_rows())
+    page = page.replace('<!--@@ZLIB_CURVE_ROWS@@-->', zlib_curve_rows())
     page = page.replace('/*@@RESULTS@@*/', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
     page = page.replace('@@SOURCE_REV@@', revision).replace('@@SOURCE_SHORT@@', revision[:7])
     if '@@' in page:
